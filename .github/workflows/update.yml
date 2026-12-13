@@ -3,25 +3,53 @@ on:
   push:
   workflow_dispatch:
   schedule:
-    - cron: "7,37 * * * *"   # примерно каждые 30 минут
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+    - cron: "7,37 * * * *"
 concurrency:
   group: pages
 jobs:
-  deploy:
+  catalog:            # русские названия; отдельная задача без доступа к секретам
     runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: ByMykel/CSGO-API
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install && node update.js --languages en,ru --force && node group.js --languages en,ru
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog
+          path: public/api
+  deploy:
+    needs: catalog
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        continue-on-error: true
+        with:
+          name: catalog
+          path: catalog
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
       - run: pip install brotli
       - run: python update.py
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          CRON_KEY: ${{ secrets.CRON_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
