@@ -81,9 +81,10 @@ ru = {s["id"]: s for s in attempt("каталог ru", lambda: get(API + "ru/ski
 meta = {}
 for s in en:
     r = ru.get(s["id"], s)
-    rarity = r.get("rarity") or {}
-    meta[s["name"]] = [r.get("name", ""), s.get("image", ""), (r.get("category") or {}).get("name", ""),
-                       rarity.get("name", ""), rarity.get("color", ""), s.get("min_float"), s.get("max_float")]
+    pair = lambda key: [(r.get(key) or {}).get("name", ""), (s.get(key) or {}).get("name", "")]
+    meta[s["name"]] = {"n": r.get("name", ""), "i": s.get("image", ""), "c": pair("category"), "w": pair("weapon"),
+                       "r": pair("rarity"), "k": (s.get("rarity") or {}).get("color", ""),
+                       "f": [s.get("min_float"), s.get("max_float")]}
 print("Скинов в каталоге:", len(meta))
 
 # самые продаваемые за 7 дней (данные Skinport)

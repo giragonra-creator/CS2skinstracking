@@ -19,11 +19,26 @@ input,.wide{width:100%;margin-bottom:8px;text-align:left}
 .on{outline:2px solid #ff9f1c}
 .buy{background:#ff9f1c;color:#111;font-weight:700;text-align:center!important}
 b{color:#3ddc97}small{opacity:.6}
+.nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+.bar{flex:1;display:flex;background:#22314dee;border-radius:40px;padding:5px}
+.bar button{flex:1;background:none;border-radius:36px;padding:7px;font-size:12px}
+.nav .on,.seg .on{background:#3a4c70;outline:0}
+#burger{width:62px;border-radius:50%;background:#22314dee;font-size:24px}
+#menu{position:fixed;right:10px;bottom:84px;width:230px;background:#22314d;border-radius:18px;padding:6px}
+#menu button{width:100%;display:flex;justify-content:space-between;background:none}
+[hidden]{display:none!important}
+.ava{width:110px;height:110px;margin:8px auto;border-radius:50%;border:4px solid #3ddc97;display:flex;align-items:center;justify-content:center;font-size:44px;object-fit:cover}
+.center{text-align:center}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.three div{background:#1d2a42;border-radius:12px;padding:10px;text-align:center;font-size:12px}
+.lock{opacity:.35}
 </style>
 </head>
-<body>
-<input id="q" placeholder="🔍 Поиск: авп ахерон">
-<div id="out">Загружаю цены…</div>
+<body style="padding-bottom:100px">
+<input id="q">
+<div id="out">Загрузка…</div>
+<div id="menu" hidden></div>
+<div class="nav"><div class="bar"><button id="home"></button><button id="help"></button></div><button id="burger">☰</button></div>
 <script>
 const NAMES = {lisskins:"LIS-SKINS", whitemarket:"White.market", waxpeer:"Waxpeer", marketcsgo:"Market.CSGO", skinport:"Skinport", steam:"Steam (примерно)"};
 // адрес скина, если в прайс-листе нет прямой ссылки
@@ -40,20 +55,33 @@ const EXTRA = {
 };
 const WEARS = [["Factory New","Прямо с завода",0,.07],["Minimal Wear","Немного поношенное",.07,.15],["Field-Tested","После полевых",.15,.38],["Well-Worn","Поношенное",.38,.45],["Battle-Scarred","Закалённое в боях",.45,1]];
 const ALIASES = {"авп":"awp","калаш":"ak-47","ак":"ak-47","эмка":"m4","дигл":"desert eagle","юсп":"usp-s","глок":"glock-18"};
+// трофеи: от, до (в рублях), очки опыта
+const TROPHIES = [[100,500,10,"🥉"],[500,1000,25,"🥈"],[1000,3000,50,"🥇"],[3000,8000,100,"🎖️"],[8000,15000,200,"🏅"],[15000,30000,350,"🏆"],[30000,50000,500,"💠"],[50000,100000,700,"💎"],[100000,1000001,1000,"👑"]];
 const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
-const q = document.getElementById("q"), out = document.getElementById("out");
-let data, groups = new Map();
+const $ = id => document.getElementById(id), q = $("q"), out = $("out"), menu = $("menu");
+const user = tg?.initDataUnsafe?.user || {};
+const cloud = tg?.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
+let data, state = {since: new Date().toISOString(), buys: [], notify: false, lang: ""}, canSave = true;
+let stack = [];
+const groups = new Map(), bases = new Map();
+
+const lang = () => state.lang || ((user.language_code || navigator.language || "en").startsWith("ru") ? "ru" : "en");
+const t = (ru, en) => lang() === "ru" ? ru : en;
+const tr = pair => pair ? pair[lang() === "ru" ? 0 : 1] : "";
 const norm = s => s.toLowerCase().replaceAll("ё","е");
 const split = n => { const m = n.match(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/); return m ? [n.slice(0, m.index), m[1]] : [n, ""]; };
-const info = g => data.meta[g.replace("StatTrak™ ","").replace("Souvenir ","")] || [];
-const money = v => data.rub ? Math.round(v * data.rub).toLocaleString("ru") + " ₽" : "$" + v.toFixed(2);
+const baseOf = g => g.replace("StatTrak™ ","").replace("Souvenir ","");
+const info = g => data.meta[baseOf(g)] || {};
+const title = g => (g.startsWith("StatTrak") ? "StatTrak™ " : g.startsWith("Souvenir") ? "Souvenir " : "") + (lang() === "ru" && info(g).n || baseOf(g));
+const rate = () => data.rub || 80;
+const money = v => lang() === "ru" ? Math.round(v * rate()).toLocaleString("ru") + " ₽" : "$" + v.toFixed(2);
 const cheapest = o => { const p = Object.entries(o).filter(([k]) => k !== "steam").map(e => e[1]); return p.length ? Math.min(...p) : o.steam; };
 
 function el(tag, text, parent = out, cls, click) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
   if (cls) e.className = cls;
-  e.onclick = click || null;
+  if (click) e.onclick = click;
   parent.append(e);
   return e;
 }
@@ -62,83 +90,188 @@ function picture(src, parent, cls) {
   const i = el("img", "", parent, cls);
   i.src = src; i.loading = "lazy"; i.alt = "";
 }
+function draw() {
+  const s = stack[stack.length - 1];
+  out.textContent = ""; menu.hidden = true; q.hidden = true; q.value = s.q;
+  $("home").textContent = "🏠 " + t("Главная", "Home");
+  $("help").textContent = "❤️ " + t("Поддержать автора", "Support");
+  $("home").className = stack[0].f === home ? "on" : "";
+  $("help").className = stack[0].f === support ? "on" : "";
+  if (stack.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { stack.pop(); draw(); });
+  s.f();
+}
+const go = f => { stack.push({f, q: ""}); draw(); scrollTo(0, 0); };
+const root = f => { stack = []; go(f); };
+function words() {
+  q.hidden = false;
+  q.placeholder = "🔍 " + t("Поиск: авп ахерон", "Search: awp acheron");
+  return norm(q.value).split(/\s+/).filter(Boolean).map(w => ALIASES[w] || w);
+}
+const match = (g, w) => w.every(x => norm(g + " " + (info(g).n || "")).includes(x));
+
 function cards(list) {
   const grid = el("div", "", out, "grid");
   for (const [group, wear] of list) {
-    const m = info(group), wears = groups.get(group);
-    const card = el("button", "", grid, "", () => show(group, wear));
-    picture(m[1], card);
-    el("span", (group.startsWith("StatTrak") ? "StatTrak™ " : "") + (m[0] || group), card);
-    el("b", "от " + money(Math.min(...Object.values(wears).map(w => cheapest(w[0])))), card);
+    const card = el("button", "", grid, "", () => go(() => skin(group, wear)));
+    picture(info(group).i, card);
+    el("span", title(group), card);
+    el("b", t("от ", "from ") + money(Math.min(...Object.values(groups.get(group)).map(w => cheapest(w[0])))), card);
   }
+  if (!list.length) el("small", t("Ничего не найдено", "Nothing found"));
+}
+function tiles(map, open) {
+  const grid = el("div", "", out, "grid");
+  for (const [name, list] of map) {
+    const card = el("button", "", grid, "", () => open(name));
+    picture(info(list[0]).i, card);
+    el("span", name, card);
+    el("small", list.length + t(" скинов", " skins"), card);
+  }
+}
+function collect(key, filter = () => true) {
+  const map = new Map();
+  for (const [base, list] of bases) {
+    const m = info(base), name = tr(m[key]);
+    if (!name || !filter(m)) continue;
+    if (!map.has(name)) map.set(name, []);
+    map.get(name).push(list[0]);
+  }
+  return map;
 }
 function home() {
-  out.textContent = "";
-  const words = norm(q.value).split(/\s+/).filter(Boolean).map(w => ALIASES[w] || w);
-  if (words.length) {
-    const found = [...groups.keys()].filter(g => words.every(w => norm(g + " " + (info(g)[0] || "")).includes(w))).slice(0, 30);
-    if (!found.length) return el("small", "Ничего не найдено");
-    return cards(found.map(g => [g]));
-  }
-  el("h3", data.real ? "🔥 Часто покупают за 7 дней" : "🔥 Популярные скины");
+  const w = words();
+  if (w.length) return cards([...groups.keys()].filter(g => match(g, w)).slice(0, 30).map(g => [g]));
+  el("h3", t("Категории оружия", "Weapon categories"));
+  tiles(collect("c"), cat => go(() => {
+    el("h3", cat);
+    tiles(collect("w", m => tr(m.c) === cat), weapon => go(() => {
+      const w = words(), list = collect("w", m => tr(m.c) === cat).get(weapon) || [];
+      el("h3", weapon);
+      cards(list.filter(g => match(g, w)).map(g => [g]));
+    }));
+  }));
+  el("h3", "🔥 " + (data.real ? t("Часто покупают", "Best sellers") : t("Популярные", "Popular")));
   cards(data.top.map(split));
-  el("small", "Обновлено " + new Date(data.updated).toLocaleString("ru") + " · версия 5");
+  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v6");
 }
 function open_(key, name, link) {
-  let url = (link || URLS[key] || EXTRA[key]).replace("{name}", encodeURIComponent(name));
+  let url = (link || URLS[key]).replace("{name}", encodeURIComponent(name));
   if (REFS[key]) url += (url.includes("?") ? "&" : "?") + REFS[key];
   if (key === "waxpeer") navigator.clipboard?.writeText(name).catch(() => {});
-  tg?.initData ? tg.openLink(url) : window.open(url, "_blank");
+  external(url);
 }
-function show(group, wear) {
+const external = (url, options) => tg?.initData ? tg.openLink(url, options) : window.open(url, "_blank");
+
+function skin(group, wear) {
   const wears = groups.get(group), m = info(group);
   if (!wears[wear]) wear = WEARS.map(w => w[0]).find(w => wears[w]) ?? Object.keys(wears)[0];
   const [offers, links, name] = wears[wear], w = WEARS.find(x => x[0] === wear);
-  out.textContent = ""; scrollTo(0, 0);
-  el("button", "← Назад", out, "wide", home);
-  picture(m[1], out, "hero");
-  el("h3", (group.startsWith("StatTrak") ? "StatTrak™ " : "") + (m[0] || group));
+  const swap = (g, x) => { stack[stack.length - 1].f = () => skin(g, x); draw(); };
+  picture(m.i, out, "hero");
+  el("h3", title(group));
   el("small", name);
+  const variants = bases.get(baseOf(group)) || [];
+  if (variants.length > 1) {
+    const box = el("div", "", out, "tabs");
+    for (const v of variants) el("button", v.startsWith("StatTrak") ? "StatTrak™" : v.startsWith("Souvenir") ? "Souvenir" : t("Обычный", "Normal"), box, v === group ? "on" : "", () => swap(v, wear));
+  }
   const row = (a, b, color) => { if (!b) return; const r = el("div", "", out, "row"); el("span", a, r); el("span", b, r).style.color = color || ""; };
-  row("Тип", m[2]);
-  row("Редкость", m[3], m[4]);
+  row(t("Тип", "Type"), tr(m.c));
+  row(t("Редкость", "Rarity"), tr(m.r), m.k);
   if (w) {
-    row("Износ", w[1]);
-    if (m[5] != null) row("Float", Math.max(w[2], m[5]).toFixed(2) + " – " + Math.min(w[3], m[6]).toFixed(2));
+    if (m.f?.[0] != null) row("Float", Math.max(w[2], m.f[0]).toFixed(2) + " – " + Math.min(w[3], m.f[1]).toFixed(2));
     const tabs = el("div", "", out, "tabs");
-    for (const [key, title] of WEARS) {
-      const t = el("button", "", tabs, key === wear ? "on" : "", wears[key] ? () => show(group, key) : null);
-      el("div", title, t);
-      el("small", wears[key] ? "от " + money(cheapest(wears[key][0])) : "Нет в наличии", t);
+    for (const [key, ru] of WEARS) {
+      const b = el("button", "", tabs, key === wear ? "on" : "", wears[key] ? () => swap(group, key) : null);
+      el("div", t(ru, key), b);
+      el("small", wears[key] ? money(cheapest(wears[key][0])) : t("Нет в наличии", "Sold out"), b);
     }
   }
-  el("h4", "Выберите площадку");
-  const box = el("div", ""), list = Object.entries(offers).filter(([k]) => NAMES[k]).sort((a, b) => (a[0] === "steam") - (b[0] === "steam") || a[1] - b[1]);
-  list.forEach(([key, price], i) => {
-    const btn = el("button", `${i ? "" : "🔥 "}${NAMES[key]} — ${money(price)}`, box, "wide", () => {
-      box.querySelectorAll(".on").forEach(x => x.classList.remove("on"));
-      btn.classList.add("on");
+  el("h4", t("Маркетплейсы", "Marketplaces"));
+  const box = el("div", ""), buy = el("div", "");
+  Object.entries(offers).filter(([k]) => NAMES[k]).sort((a, b) => (a[0] === "steam") - (b[0] === "steam") || a[1] - b[1]).forEach(([key, price], i) => {
+    el("button", `${i ? "" : "🔥 "}${NAMES[key]} — ${money(price)}`, box, "wide", () => {
       buy.textContent = "";
-      el("h3", `${money(price)} на ${NAMES[key]}`, buy);
-      el("button", "⚡ Купить на " + NAMES[key], buy, "wide buy", () => open_(key, name, links[key]));
-      if (key === "waxpeer") el("small", "Название скина скопируется: вставьте его в поиск Waxpeer.", buy);
-      buy.scrollIntoView({behavior:"smooth", block:"end"});
+      el("button", t("⚡ Купить на ", "⚡ Buy on ") + NAMES[key], buy, "wide buy", () => open_(key, name, links[key]));
+      const mark = el("button", t("✅ Я купил этот скин", "✅ I bought this skin"), buy, "wide", () => {
+        state.buys.push([name, Math.round(price * rate()), NAMES[key]]);
+        state.buys = state.buys.sort((a, b) => b[1] - a[1]).slice(0, 40);
+        save(); mark.disabled = true; mark.textContent = t("Добавлено в профиль", "Added to profile");
+      });
+      buy.scrollIntoView({behavior: "smooth", block: "end"});
     });
   });
-  const buy = el("div", "");
-  el("h4", "Проверить цену ещё");
-  for (const title in EXTRA) el("button", title, out, "wide", () => open_(title, name));
-  el("small", "Часть ссылок реферальные. Оплата проходит на сайте площадки.");
+  el("small", t("Ссылки могут быть реферальными. Оплата на сайте площадки.", "Links may be referral links. You pay on the marketplace."));
 }
-fetch("data.json", {cache:"no-cache"}).then(r => r.json()).then(d => {
+function profile() {
+  const got = TROPHIES.map(([lo, hi]) => state.buys.some(b => b[1] >= lo && b[1] < hi));
+  const xp = TROPHIES.reduce((sum, x, i) => sum + (got[i] ? x[2] : 0), 0);
+  if (user.photo_url) picture(user.photo_url, out, "ava"); else el("div", (user.first_name || "?")[0], out, "ava");
+  el("h2", user.first_name || t("Гость", "Guest"), out, "center");
+  el("div", `${t("Уровень", "Level")} ${1 + Math.floor(Math.sqrt(xp / 25))} · ${xp} XP`, out, "center");
+  el("div", t("С нами с ", "With us since ") + new Date(state.since).toLocaleDateString("ru"), out, "center");
+  el("h3", t("Топ ваших покупок", "Your top purchases"));
+  if (!state.buys.length) el("small", t("Отметьте «Я купил» на странице скина.", "Tap “I bought” on a skin page."));
+  state.buys.slice(0, 10).forEach((b, i) => {
+    const r = el("div", "", out, "row");
+    el("span", `${i + 1}. ${b[0]} · ${b[2]}`, r);
+    el("span", money(b[1] / rate()), r);
+    el("button", "✕", r, "", () => { state.buys.splice(i, 1); save(); draw(); });
+  });
+  el("h3", t("Трофеи", "Trophies"));
+  const grid = el("div", "", out, "three");
+  TROPHIES.forEach(([lo, hi, pts, icon], i) => el("div", `${icon} ${lo.toLocaleString("ru")}–${Math.min(hi, 1000000).toLocaleString("ru")} ₽ · +${pts} XP`, grid, got[i] ? "" : "lock"));
+}
+function settings() {
+  el("h3", t("Настройки", "Settings"));
+  el("button", t("🔔 Уведомления: ", "🔔 Notifications: ") + (state.notify ? t("вкл", "on") : t("выкл", "off")), out, "wide", () => { state.notify = !state.notify; save(); draw(); });
+  el("small", t("Выбор сохраняется, но сообщения пока не отправляются.", "Your choice is saved, but no messages are sent yet."));
+  el("button", t("🌐 Язык: Русский", "🌐 Language: English"), out, "wide", () => { state.lang = t("en", "ru"); save(); draw(); });
+}
+function support() {
+  el("h3", t("Поддержать автора", "Support the author"));
+  el("small", t("Покупайте по нашим ссылкам: автор получает вознаграждение от площадки.", "Buy through our links: the marketplace rewards the author."));
+  for (const [key, url] of [["lisskins", "https://lis-skins.com"], ["whitemarket", "https://white.market"], ["waxpeer", "https://waxpeer.com/r/shopitem"]])
+    el("button", NAMES[key], out, "wide", () => open_(key, "", url));
+}
+function save() {
+  if (!canSave) return;
+  const value = JSON.stringify(state);
+  if (cloud) cloud.setItem("profile", value);
+  else try { localStorage.setItem("profile", value); } catch (e) {}
+}
+function load() {
+  return new Promise(done => {
+    const use = value => { try { if (value) Object.assign(state, JSON.parse(value)); else save(); } catch (e) { canSave = false; } done(); };
+    if (cloud) cloud.getItem("profile", (error, value) => { if (error) { canSave = false; done(); } else use(value); });
+    else { let v; try { v = localStorage.getItem("profile"); } catch (e) {} use(v); }
+  });
+}
+$("home").onclick = () => root(home);
+$("help").onclick = () => root(support);
+$("burger").onclick = () => {
+  if (!menu.hidden) return void (menu.hidden = true);
+  menu.textContent = ""; menu.hidden = false;
+  const item = (text, icon, click) => { const b = el("button", "", menu, "", click); el("span", text, b); el("span", icon, b); };
+  item(t("Профиль", "Profile"), "👤", () => go(profile));
+  item(t("Настройки", "Settings"), "⚙️", () => go(settings));
+  item(t("Открыть сайт", "Open website"), "🌐", () => { menu.hidden = true; external(location.origin + location.pathname, {try_browser: "chrome"}); });
+};
+q.oninput = () => { stack[stack.length - 1].q = q.value; draw(); };
+Promise.all([fetch("data.json", {cache: "no-cache"}).then(r => r.json()), load()]).then(([d]) => {
   data = d;
   for (const [name, offers, links] of d.items) {
     const [group, wear] = split(name);
-    if (!groups.has(group)) groups.set(group, {});
+    if (!groups.has(group)) {
+      groups.set(group, {});
+      const base = baseOf(group);
+      if (!bases.has(base)) bases.set(base, []);
+      bases.get(base)[group === base ? "unshift" : "push"](group);
+    }
     groups.get(group)[wear] = [offers, links, name];
   }
-  q.oninput = home; home();
-}).catch(e => out.textContent = "Не удалось загрузить цены, откройте позже.");
+  root(home);
+}).catch(() => out.textContent = "Не удалось загрузить цены, откройте позже.");
 </script>
 </body>
 </html>
