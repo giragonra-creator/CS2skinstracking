@@ -1,8 +1,7 @@
 """Собирает бесплатные прайс-листы площадок и создаёт папку site/ для GitHub Pages."""
-import json, os, shutil, urllib.request
+import json, os, re, shutil, urllib.request
 from datetime import datetime, timezone
 
-CATALOG = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/ru/skins_not_grouped.json"
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 skin-price-bot"})
@@ -54,8 +53,23 @@ for source in (lisskins, marketcsgo, waxpeer, whitemarket, skinport):
     except Exception as e:  # одна упавшая площадка не ломает остальные
         print(f"{key}: ОШИБКА {e}")
 
-items = [[s.get("name", ""), s["market_hash_name"], prices[s["market_hash_name"]]]
-         for s in get(CATALOG) if s.get("market_hash_name") in prices]
+# Русские названия необязательны: если каталог недоступен, сайт всё равно соберётся
+BASE = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/"
+russian = {}
+try:
+    ru = {s["id"]: s["name"] for s in get(BASE + "ru/skins.json")}
+    russian = {s["name"]: ru.get(s["id"], "") for s in get(BASE + "en/skins.json")}
+    print("Русских названий:", len(russian))
+except Exception as e:
+    print("Каталог недоступен, поиск только на английском:", e)
+
+WEAR = re.compile(r" \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$")
+items = []
+for name, offers in sorted(prices.items()):
+    if not name or not (WEAR.search(name) or name.startswith("★")):
+        continue  # не скин: наклейки, кейсы и прочее
+    base = WEAR.sub("", name).replace("StatTrak™ ", "").replace("Souvenir ", "")
+    items.append([russian.get(base, ""), name, offers])
 if not items:
     raise SystemExit("Нет данных, старая версия сайта остаётся")
 
