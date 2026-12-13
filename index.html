@@ -3,83 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Дешёвые скины CS2</title>
+<title>Skin Tracker</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:var(--tg-theme-bg-color,#17212b);color:var(--tg-theme-text-color,#fff)}
-input,button{box-sizing:border-box;width:100%;padding:13px;margin-bottom:8px;border:0;border-radius:10px;font-size:16px;background:var(--tg-theme-secondary-bg-color,#232e3c);color:inherit;text-align:left}
-.best{background:var(--tg-theme-button-color,#2ea6ff);color:var(--tg-theme-button-text-color,#fff);font-weight:700}
-small{opacity:.6}
+body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:#111a2b;color:#fff}
+input,button{box-sizing:border-box;border:0;border-radius:12px;background:#1d2a42;color:#fff;font:inherit;padding:12px}
+input,.wide{width:100%;margin-bottom:8px;text-align:left}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.grid img{width:100%;height:86px;object-fit:contain}
+.hero{display:block;width:100%;height:190px;object-fit:contain;background:#18243a;border-radius:16px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #2a3855}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}
+.tabs button{flex:0 0 auto;font-size:13px}
+.on{outline:2px solid #ff9f1c}
+.buy{background:#ff9f1c;color:#111;font-weight:700;text-align:center!important}
+b{color:#3ddc97}small{opacity:.6}
 </style>
 </head>
 <body>
-<input id="q" placeholder="Например: авп ахерон">
+<input id="q" placeholder="🔍 Поиск: авп ахерон">
 <div id="out">Загружаю цены…</div>
 <script>
-// Третье значение: ваш реферальный параметр, то есть часть реф-ссылки после "?" (например "ref=12345").
-// Второе значение: ссылка на скин, если в прайс-листе нет прямой. {name} заменится на название.
-const MARKETS = {
-  lisskins:    ["LIS-SKINS",    "https://lis-skins.com", ""],
-  marketcsgo:  ["Market.CSGO",  "https://market.csgo.com/en/?search={name}", ""],
-  waxpeer:     ["Waxpeer",      "https://waxpeer.com/?game=csgo&search={name}", ""],
-  whitemarket: ["White.market", "https://white.market", ""],
-  skinport:    ["Skinport",     "https://skinport.com/market?search={name}", ""]
+const NAMES = {lisskins:"LIS-SKINS", whitemarket:"White.market", waxpeer:"Waxpeer", marketcsgo:"Market.CSGO", skinport:"Skinport", steam:"Steam (примерно)"};
+// адрес скина, если в прайс-листе нет прямой ссылки
+const URLS = {
+  lisskins:"https://lis-skins.com", whitemarket:"https://white.market/item?appId=730&nameHash={name}",
+  waxpeer:"https://waxpeer.com/r/shopitem", marketcsgo:"https://market.csgo.com/en/?search={name}",
+  skinport:"https://skinport.com/market?search={name}", steam:"https://steamcommunity.com/market/listings/730/{name}"
 };
-const STEAM = "https://steamcommunity.com/market/listings/730/{name}";
-const LINKS = [
-  ["CS.MONEY",   "https://cs.money/market/buy/?search={name}", ""],
-  ["DMarket",    "https://dmarket.com/ingame-items/item-list/csgo-skins?title={name}", ""],
-  ["CSFloat",    "https://csfloat.com/search?market_hash_name={name}", ""],
-  ["Tradeit.gg", "https://tradeit.gg/csgo/store?search={name}", ""],
-  ["BUFF163",    "https://buff.163.com/market/csgo#tab=selling&search={name}", ""],
-  ["SkinBaron (главная)", "https://skinbaron.de", ""],
-  ["ShadowPay (главная)", "https://shadowpay.com", ""],
-  ["BitSkins (главная)",  "https://bitskins.com", ""]
-];
+const REFS = {lisskins:"rf=1730800", whitemarket:"ref=093f488d85797761"};
+const EXTRA = {
+  "CS.MONEY":"https://cs.money/market/buy/?search={name}",
+  "DMarket":"https://dmarket.com/ingame-items/item-list/csgo-skins?title={name}",
+  "CSFloat":"https://csfloat.com/search?market_hash_name={name}"
+};
+const WEARS = [["Factory New","Прямо с завода",0,.07],["Minimal Wear","Немного поношенное",.07,.15],["Field-Tested","После полевых",.15,.38],["Well-Worn","Поношенное",.38,.45],["Battle-Scarred","Закалённое в боях",.45,1]];
 const ALIASES = {"авп":"awp","калаш":"ak-47","ак":"ak-47","эмка":"m4","дигл":"desert eagle","юсп":"usp-s","глок":"glock-18"};
 const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const q = document.getElementById("q"), out = document.getElementById("out");
-let data;
+let data, groups = new Map();
 const norm = s => s.toLowerCase().replaceAll("ё","е");
+const split = n => { const m = n.match(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/); return m ? [n.slice(0, m.index), m[1]] : [n, ""]; };
+const info = g => data.meta[g.replace("StatTrak™ ","").replace("Souvenir ","")] || [];
+const money = v => data.rub ? Math.round(v * data.rub).toLocaleString("ru") + " ₽" : "$" + v.toFixed(2);
+const cheapest = o => { const p = Object.entries(o).filter(([k]) => k !== "steam").map(e => e[1]); return p.length ? Math.min(...p) : o.steam; };
 
-function el(tag, text, onclick, cls) {
+function el(tag, text, parent = out, cls, click) {
   const e = document.createElement(tag);
-  e.textContent = text; e.onclick = onclick; if (cls) e.className = cls;
-  out.append(e);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  e.onclick = click || null;
+  parent.append(e);
+  return e;
 }
-function open_(link, name, ref) {
-  let [url, ...hash] = link.replace("{name}", encodeURIComponent(name)).split("#");
-  if (ref) url += (url.includes("?") ? "&" : "?") + ref;
-  if (hash.length) url += "#" + hash.join("#");
-  tg?.initData ? tg.openLink(url) : window.open(url, "_blank");
+function picture(src, parent, cls) {
+  if (!src) return;
+  const i = el("img", "", parent, cls);
+  i.src = src; i.loading = "lazy"; i.alt = "";
 }
-function from(offers) {
-  const p = Object.entries(offers).filter(([k]) => MARKETS[k]).map(([, v]) => v);
-  return p.length ? "от $" + Math.min(...p).toFixed(2) : "только Steam";
+function cards(list) {
+  const grid = el("div", "", out, "grid");
+  for (const [group, wear] of list) {
+    const m = info(group), wears = groups.get(group);
+    const card = el("button", "", grid, "", () => show(group, wear));
+    picture(m[1], card);
+    el("span", (group.startsWith("StatTrak") ? "StatTrak™ " : "") + (m[0] || group), card);
+    el("b", "от " + money(Math.min(...Object.values(wears).map(w => cheapest(w[0])))), card);
+  }
 }
-function list() {
+function home() {
   out.textContent = "";
   const words = norm(q.value).split(/\s+/).filter(Boolean).map(w => ALIASES[w] || w);
-  if (!words.length) return el("small", "Обновлено: " + new Date(data.updated).toLocaleString("ru"));
-  const found = data.items.filter(([ru, en]) => words.every(w => norm(ru + " " + en).includes(w))).slice(0, 30);
-  if (!found.length) return el("small", "Ничего не найдено");
-  for (const item of found)
-    el("button", `${item[1]} · ${from(item[2])}`, () => show(item));
+  if (words.length) {
+    const found = [...groups.keys()].filter(g => words.every(w => norm(g + " " + (info(g)[0] || "")).includes(w))).slice(0, 30);
+    if (!found.length) return el("small", "Ничего не найдено");
+    return cards(found.map(g => [g]));
+  }
+  el("h3", data.real ? "🔥 Часто покупают за 7 дней" : "🔥 Популярные скины");
+  cards(data.top.map(split));
+  el("small", "Обновлено " + new Date(data.updated).toLocaleString("ru") + " · версия 5");
 }
-function show([, name, offers, links = {}]) {
-  out.textContent = "";
-  el("button", "← Назад", list);
-  el("p", name);
-  Object.entries(offers).filter(([k]) => MARKETS[k]).sort((a, b) => a[1] - b[1]).forEach(([key, price], i) =>
-    el("button", `${i ? "" : "🔥 "}${MARKETS[key][0]} — $${price.toFixed(2)}`,
-       () => open_(links[key] || MARKETS[key][1], name, MARKETS[key][2]), i ? "" : "best"));
-  el("button", "Steam" + (offers.steam ? ` — ≈ $${offers.steam.toFixed(2)}` : " — проверить цену"), () => open_(STEAM, name));
-  el("p", "Проверить цену на других площадках:");
-  for (const [title, link, ref] of LINKS) el("button", title, () => open_(link, name, ref));
-  el("small", "Ссылки реферальные. Комиссии за пополнение не учтены.");
+function open_(key, name, link) {
+  let url = (link || URLS[key] || EXTRA[key]).replace("{name}", encodeURIComponent(name));
+  if (REFS[key]) url += (url.includes("?") ? "&" : "?") + REFS[key];
+  if (key === "waxpeer") navigator.clipboard?.writeText(name).catch(() => {});
+  tg?.initData ? tg.openLink(url) : window.open(url, "_blank");
 }
-fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => { data = d; q.oninput = list; list(); })
-  .catch(() => out.textContent = "Не удалось загрузить цены, откройте позже.");
+function show(group, wear) {
+  const wears = groups.get(group), m = info(group);
+  if (!wears[wear]) wear = WEARS.map(w => w[0]).find(w => wears[w]) ?? Object.keys(wears)[0];
+  const [offers, links, name] = wears[wear], w = WEARS.find(x => x[0] === wear);
+  out.textContent = ""; scrollTo(0, 0);
+  el("button", "← Назад", out, "wide", home);
+  picture(m[1], out, "hero");
+  el("h3", (group.startsWith("StatTrak") ? "StatTrak™ " : "") + (m[0] || group));
+  el("small", name);
+  const row = (a, b, color) => { if (!b) return; const r = el("div", "", out, "row"); el("span", a, r); el("span", b, r).style.color = color || ""; };
+  row("Тип", m[2]);
+  row("Редкость", m[3], m[4]);
+  if (w) {
+    row("Износ", w[1]);
+    if (m[5] != null) row("Float", Math.max(w[2], m[5]).toFixed(2) + " – " + Math.min(w[3], m[6]).toFixed(2));
+    const tabs = el("div", "", out, "tabs");
+    for (const [key, title] of WEARS) {
+      const t = el("button", "", tabs, key === wear ? "on" : "", wears[key] ? () => show(group, key) : null);
+      el("div", title, t);
+      el("small", wears[key] ? "от " + money(cheapest(wears[key][0])) : "Нет в наличии", t);
+    }
+  }
+  el("h4", "Выберите площадку");
+  const box = el("div", ""), list = Object.entries(offers).filter(([k]) => NAMES[k]).sort((a, b) => (a[0] === "steam") - (b[0] === "steam") || a[1] - b[1]);
+  list.forEach(([key, price], i) => {
+    const btn = el("button", `${i ? "" : "🔥 "}${NAMES[key]} — ${money(price)}`, box, "wide", () => {
+      box.querySelectorAll(".on").forEach(x => x.classList.remove("on"));
+      btn.classList.add("on");
+      buy.textContent = "";
+      el("h3", `${money(price)} на ${NAMES[key]}`, buy);
+      el("button", "⚡ Купить на " + NAMES[key], buy, "wide buy", () => open_(key, name, links[key]));
+      if (key === "waxpeer") el("small", "Название скина скопируется: вставьте его в поиск Waxpeer.", buy);
+      buy.scrollIntoView({behavior:"smooth", block:"end"});
+    });
+  });
+  const buy = el("div", "");
+  el("h4", "Проверить цену ещё");
+  for (const title in EXTRA) el("button", title, out, "wide", () => open_(title, name));
+  el("small", "Часть ссылок реферальные. Оплата проходит на сайте площадки.");
+}
+fetch("data.json", {cache:"no-cache"}).then(r => r.json()).then(d => {
+  data = d;
+  for (const [name, offers, links] of d.items) {
+    const [group, wear] = split(name);
+    if (!groups.has(group)) groups.set(group, {});
+    groups.get(group)[wear] = [offers, links, name];
+  }
+  q.oninput = home; home();
+}).catch(e => out.textContent = "Не удалось загрузить цены, откройте позже.");
 </script>
 </body>
 </html>
