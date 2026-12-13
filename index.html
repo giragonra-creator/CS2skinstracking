@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дешёвые скины CS2</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:12px;font-family:system-ui,sans-serif;background:var(--tg-theme-bg-color,#17212b);color:var(--tg-theme-text-color,#fff)}
+input,button{box-sizing:border-box;width:100%;padding:13px;margin-bottom:8px;border:0;border-radius:10px;font-size:16px;background:var(--tg-theme-secondary-bg-color,#232e3c);color:inherit;text-align:left}
+.best{background:var(--tg-theme-button-color,#2ea6ff);color:var(--tg-theme-button-text-color,#fff);font-weight:700}
+small{opacity:.6}
+</style>
+</head>
+<body>
+<input id="q" placeholder="Например: авп ахерон">
+<div id="out">Загружаю цены…</div>
+<script>
+// ЗАМЕНИТЕ адреса на свои реферальные ссылки. {name} заменится на название скина.
+const MARKETS = {   // площадки с ценами
+  lisskins:    ["LIS-SKINS",    "https://lis-skins.com/?rf=1730800"],
+  marketcsgo:  ["Market.CSGO",  "https://market.csgo.com"],
+  waxpeer:     ["Waxpeer",      "waxpeer.com/r/shopitem"],
+  whitemarket: ["White.market", "https://white.market/invite/093f488d85797761"],
+  skinport:    ["Skinport",     "https://skinport.com"]
+};
+const STEAM = "https://steamcommunity.com/market/listings/730/{name}"; // реф-программы нет
+const LINKS = [     // без бесплатных цен, только переход
+  ["CS.MONEY",  "https://cs.money"],
+  ["DMarket",   "https://dmarket.com"],
+  ["CSFloat",   "https://csfloat.com"],
+  ["Tradeit.gg","https://tradeit.gg"],
+  ["BUFF163",   "https://buff.163.com"],
+  ["SkinBaron", "https://skinbaron.de"],
+  ["ShadowPay", "https://shadowpay.com"],
+  ["BitSkins",  "https://bitskins.com"]
+];
+const ALIASES = {"авп":"awp","калаш":"ak-47","ак":"ak-47","эмка":"m4","дигл":"desert eagle","юсп":"usp-s","глок":"glock-18"};
+const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const q = document.getElementById("q"), out = document.getElementById("out");
+let data;
+const norm = s => s.toLowerCase().replaceAll("ё","е");
+
+function el(tag, text, onclick, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text; e.onclick = onclick; if (cls) e.className = cls;
+  out.append(e);
+}
+function open_(link, name) {
+  const url = link.replace("{name}", encodeURIComponent(name));
+  tg?.initData ? tg.openLink(url) : window.open(url, "_blank");
+}
+function from(offers) {
+  const p = Object.entries(offers).filter(([k]) => MARKETS[k]).map(([, v]) => v);
+  return p.length ? "от $" + Math.min(...p).toFixed(2) : "только Steam";
+}
+function list() {
+  out.textContent = "";
+  const words = norm(q.value).split(/\s+/).filter(Boolean).map(w => ALIASES[w] || w);
+  if (!words.length) return el("small", "Обновлено: " + new Date(data.updated).toLocaleString("ru"));
+  const found = data.items.filter(([ru, en]) => words.every(w => norm(ru + " " + en).includes(w))).slice(0, 30);
+  if (!found.length) return el("small", "Ничего не найдено");
+  for (const item of found)
+    el("button", `${item[1]} · ${from(item[2])}`, () => show(item));
+}
+function show([, name, offers]) {
+  out.textContent = "";
+  el("button", "← Назад", list);
+  el("p", name);
+  Object.entries(offers).filter(([k]) => MARKETS[k]).sort((a, b) => a[1] - b[1]).forEach(([key, price], i) =>
+    el("button", `${i ? "" : "🔥 "}${MARKETS[key][0]} — $${price.toFixed(2)}`,
+       () => open_(MARKETS[key][1], name), i ? "" : "best"));
+  el("button", "Steam" + (offers.steam ? ` — ≈ $${offers.steam.toFixed(2)}` : " — проверить цену"), () => open_(STEAM, name));
+  el("p", "Проверить цену на других площадках:");
+  for (const [title, link] of LINKS) el("button", title, () => open_(link, name));
+  el("small", "Ссылки реферальные. Комиссии за пополнение не учтены.");
+}
+fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => { data = d; q.oninput = list; list(); })
+  .catch(() => out.textContent = "Не удалось загрузить цены, откройте позже.");
+</script>
+</body>
+</html>
