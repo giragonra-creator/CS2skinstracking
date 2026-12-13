@@ -32,6 +32,8 @@ b{color:#3ddc97}small{opacity:.6}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .three div{background:#1d2a42;border-radius:12px;padding:10px;text-align:center;font-size:12px}
 .lock{opacity:.35}
+button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);filter:brightness(1.3)}
+.noanim button{transition:none}.noanim button:active{transform:none;filter:none}
 </style>
 </head>
 <body style="padding-bottom:100px">
@@ -40,7 +42,9 @@ b{color:#3ddc97}small{opacity:.6}
 <div id="menu" hidden></div>
 <div class="nav"><div class="bar"><button id="home"></button><button id="help"></button></div><button id="burger">☰</button></div>
 <script>
-const NAMES = {lisskins:"LIS-SKINS", whitemarket:"White.market", waxpeer:"Waxpeer", marketcsgo:"Market.CSGO", skinport:"Skinport", steam:"Steam (примерно)"};
+const API = ""; // адрес вашего Cloudflare Worker, например https://skin-api.ИМЯ.workers.dev
+const DONATE = "https://www.donationalerts.com/r/skintracking";
+const NAMES = {lisskins:"LIS-SKINS", whitemarket:"White.market", waxpeer:"Waxpeer", marketcsgo:"Market.CSGO", skinport:"Skinport", steam:"Steam ≈"};
 // адрес скина, если в прайс-листе нет прямой ссылки
 const URLS = {
   lisskins:"https://lis-skins.com", whitemarket:"https://white.market/item?appId=730&nameHash={name}",
@@ -61,7 +65,8 @@ const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const $ = id => document.getElementById(id), q = $("q"), out = $("out"), menu = $("menu");
 const user = tg?.initDataUnsafe?.user || {};
 const cloud = tg?.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
-let data, state = {since: new Date().toISOString(), buys: [], notify: false, lang: ""}, canSave = true;
+let data, state = {since: new Date().toISOString(), buys: [], alerts: [], muted: false, anim: true, lang: ""}, canSave = true;
+let online = false, webKey = "", loaded = false;
 let stack = [];
 const groups = new Map(), bases = new Map();
 
@@ -70,9 +75,15 @@ const t = (ru, en) => lang() === "ru" ? ru : en;
 const tr = pair => pair ? pair[lang() === "ru" ? 0 : 1] : "";
 const norm = s => s.toLowerCase().replaceAll("ё","е");
 const split = n => { const m = n.match(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/); return m ? [n.slice(0, m.index), m[1]] : [n, ""]; };
-const baseOf = g => g.replace("StatTrak™ ","").replace("Souvenir ","");
-const info = g => data.meta[baseOf(g)] || {};
-const title = g => (g.startsWith("StatTrak") ? "StatTrak™ " : g.startsWith("Souvenir") ? "Souvenir " : "") + (lang() === "ru" && info(g).n || baseOf(g));
+const baseOf = g => g.replace(/^(★ )?(StatTrak™ |Souvenir )/, "$1");
+const info = g => data.meta[g] || data.meta[baseOf(g)] || {};
+const title = g => {
+  const ru = lang() === "ru";
+  if (data.meta[g]) return ru && data.meta[g].n || g;
+  const prefix = g.includes("StatTrak™ ") ? "StatTrak™ " : g.startsWith("Souvenir ") ? (ru ? "Сувенир " : "Souvenir ") : "";
+  return prefix + (ru && info(g).n || baseOf(g));
+};
+const disp = name => { const [g, wear] = split(name), w = WEARS.find(x => x[0] === wear); return title(g) + (w ? ` (${t(w[1], w[0])})` : ""); };
 const rate = () => data.rub || 80;
 const money = v => lang() === "ru" ? Math.round(v * rate()).toLocaleString("ru") + " ₽" : "$" + v.toFixed(2);
 const cheapest = o => { const p = Object.entries(o).filter(([k]) => k !== "steam").map(e => e[1]); return p.length ? Math.min(...p) : o.steam; };
@@ -93,6 +104,7 @@ function picture(src, parent, cls) {
 function draw() {
   const s = stack[stack.length - 1];
   out.textContent = ""; menu.hidden = true; q.hidden = true; q.value = s.q;
+  document.body.classList.toggle("noanim", !state.anim);
   $("home").textContent = "🏠 " + t("Главная", "Home");
   $("help").textContent = "❤️ " + t("Поддержать автора", "Support");
   $("home").className = stack[0].f === home ? "on" : "";
@@ -111,12 +123,18 @@ const match = (g, w) => w.every(x => norm(g + " " + (info(g).n || "")).includes(
 
 function cards(list) {
   const grid = el("div", "", out, "grid");
-  for (const [group, wear] of list) {
-    const card = el("button", "", grid, "", () => go(() => skin(group, wear)));
-    picture(info(group).i, card);
-    el("span", title(group), card);
-    el("b", t("от ", "from ") + money(Math.min(...Object.values(groups.get(group)).map(w => cheapest(w[0])))), card);
-  }
+  let shown = 0;
+  const add = () => {
+    for (const [group, wear] of list.slice(shown, shown += 40)) {
+      const card = el("button", "", grid, "", () => go(() => skin(group, wear)));
+      picture(info(group).i, card);
+      el("span", title(group), card);
+      el("b", t("от ", "from ") + money(Math.min(...Object.values(groups.get(group)).map(w => cheapest(w[0])))), card);
+    }
+    more.hidden = shown >= list.length;
+  };
+  const more = el("button", t("Показать ещё", "Show more"), out, "wide", () => add());
+  add();
   if (!list.length) el("small", t("Ничего не найдено", "Nothing found"));
 }
 function tiles(map, open) {
@@ -125,34 +143,37 @@ function tiles(map, open) {
     const card = el("button", "", grid, "", () => open(name));
     picture(info(list[0]).i, card);
     el("span", name, card);
-    el("small", list.length + t(" скинов", " skins"), card);
+    el("small", list.length + t(" предметов", " items"), card);
   }
 }
 function collect(key, filter = () => true) {
   const map = new Map();
   for (const [base, list] of bases) {
-    const m = info(base), name = tr(m[key]);
+    const m = info(list[0]), name = tr(m[key]);
     if (!name || !filter(m)) continue;
     if (!map.has(name)) map.set(name, []);
     map.get(name).push(list[0]);
   }
   return map;
 }
+function listing(heading, get) {
+  const w = words();
+  el("h3", heading);
+  cards(get().filter(g => match(g, w)).map(g => [g]));
+}
 function home() {
   const w = words();
-  if (w.length) return cards([...groups.keys()].filter(g => match(g, w)).slice(0, 30).map(g => [g]));
-  el("h3", t("Категории оружия", "Weapon categories"));
+  if (w.length) return cards([...groups.keys()].filter(g => match(g, w)).map(g => [g]));
+  el("h3", t("Категории", "Categories"));
   tiles(collect("c"), cat => go(() => {
+    const weapons = collect("w", m => tr(m.c) === cat);
+    if (!weapons.size) return listing(cat, () => collect("c").get(cat) || []);
     el("h3", cat);
-    tiles(collect("w", m => tr(m.c) === cat), weapon => go(() => {
-      const w = words(), list = collect("w", m => tr(m.c) === cat).get(weapon) || [];
-      el("h3", weapon);
-      cards(list.filter(g => match(g, w)).map(g => [g]));
-    }));
+    tiles(weapons, weapon => go(() => listing(weapon, () => collect("w", m => tr(m.c) === cat).get(weapon) || [])));
   }));
   el("h3", "🔥 " + (data.real ? t("Часто покупают", "Best sellers") : t("Популярные", "Popular")));
   cards(data.top.map(split));
-  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v6");
+  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v7");
 }
 function open_(key, name, link) {
   let url = (link || URLS[key]).replace("{name}", encodeURIComponent(name));
@@ -169,11 +190,11 @@ function skin(group, wear) {
   const swap = (g, x) => { stack[stack.length - 1].f = () => skin(g, x); draw(); };
   picture(m.i, out, "hero");
   el("h3", title(group));
-  el("small", name);
-  const variants = bases.get(baseOf(group)) || [];
+  el("small", disp(name));
+  const variants = bases.get(data.meta[group] ? group : baseOf(group)) || [];
   if (variants.length > 1) {
     const box = el("div", "", out, "tabs");
-    for (const v of variants) el("button", v.startsWith("StatTrak") ? "StatTrak™" : v.startsWith("Souvenir") ? "Souvenir" : t("Обычный", "Normal"), box, v === group ? "on" : "", () => swap(v, wear));
+    for (const v of variants) el("button", v.includes("StatTrak™") ? "StatTrak™" : v.startsWith("Souvenir ") ? t("Сувенир", "Souvenir") : t("Обычный", "Normal"), box, v === group ? "on" : "", () => swap(v, wear));
   }
   const row = (a, b, color) => { if (!b) return; const r = el("div", "", out, "row"); el("span", a, r); el("span", b, r).style.color = color || ""; };
   row(t("Тип", "Type"), tr(m.c));
@@ -201,51 +222,87 @@ function skin(group, wear) {
       buy.scrollIntoView({behavior: "smooth", block: "end"});
     });
   });
+  el("h4", t("Уведомить о цене", "Price alert"));
+  const price = el("input", "", out);
+  price.type = "number"; price.placeholder = t("Когда дешевле, ₽ (например 2000)", "When below, RUB (e.g. 2000)");
+  const add = el("button", t("🔔 Следить", "🔔 Notify me"), out, "wide", () => {
+    const target = Math.round(+price.value);
+    if (!(target > 0)) return;
+    if (!online) { add.textContent = t("Уведомления ещё не подключены", "Alerts are not connected yet"); return; }
+    tg?.requestWriteAccess?.();
+    state.alerts = state.alerts.filter(a => a[0] !== name).concat([[name, target]]).slice(-20);
+    save(); add.textContent = t("Сообщим, когда подешевеет", "We will message you");
+  });
   el("small", t("Ссылки могут быть реферальными. Оплата на сайте площадки.", "Links may be referral links. You pay on the marketplace."));
 }
 function profile() {
   const got = TROPHIES.map(([lo, hi]) => state.buys.some(b => b[1] >= lo && b[1] < hi));
   const xp = TROPHIES.reduce((sum, x, i) => sum + (got[i] ? x[2] : 0), 0);
-  if (user.photo_url) picture(user.photo_url, out, "ava"); else el("div", (user.first_name || "?")[0], out, "ava");
-  el("h2", user.first_name || t("Гость", "Guest"), out, "center");
-  el("div", `${t("Уровень", "Level")} ${1 + Math.floor(Math.sqrt(xp / 25))} · ${xp} XP`, out, "center");
+  if (state.photo) picture(state.photo, out, "ava"); else el("div", (state.name || "?")[0], out, "ava");
+  el("h2", state.name || t("Гость", "Guest"), out, "center");
+  if (API && !online) el("small", t("Чтобы увидеть свой аккаунт, откройте сайт из меню бота.", "To see your account, open the website from the bot menu."));
+  el("div", `${t("Уровень", "Level")} ${1 + Math.floor(Math.sqrt(xp / 25))} · ${xp} ${t("опыта", "XP")}`, out, "center");
   el("div", t("С нами с ", "With us since ") + new Date(state.since).toLocaleDateString("ru"), out, "center");
   el("h3", t("Топ ваших покупок", "Your top purchases"));
   if (!state.buys.length) el("small", t("Отметьте «Я купил» на странице скина.", "Tap “I bought” on a skin page."));
   state.buys.slice(0, 10).forEach((b, i) => {
     const r = el("div", "", out, "row");
-    el("span", `${i + 1}. ${b[0]} · ${b[2]}`, r);
+    el("span", `${i + 1}. ${disp(b[0])} · ${b[2]}`, r);
     el("span", money(b[1] / rate()), r);
     el("button", "✕", r, "", () => { state.buys.splice(i, 1); save(); draw(); });
   });
+  el("h3", t("Слежу за ценой", "Price alerts"));
+  state.alerts.forEach((a, i) => {
+    const r = el("div", "", out, "row");
+    el("span", `${disp(a[0])} · < ${a[1]} ₽`, r);
+    el("button", "✕", r, "", () => { state.alerts.splice(i, 1); save(); draw(); });
+  });
   el("h3", t("Трофеи", "Trophies"));
   const grid = el("div", "", out, "three");
-  TROPHIES.forEach(([lo, hi, pts, icon], i) => el("div", `${icon} ${lo.toLocaleString("ru")}–${Math.min(hi, 1000000).toLocaleString("ru")} ₽ · +${pts} XP`, grid, got[i] ? "" : "lock"));
+  TROPHIES.forEach(([lo, hi, pts, icon], i) => el("div", `${icon} ${lo.toLocaleString("ru")}–${Math.min(hi, 1000000).toLocaleString("ru")} ₽ · +${pts} ${t("опыта", "XP")}`, grid, got[i] ? "" : "lock"));
 }
 function settings() {
   el("h3", t("Настройки", "Settings"));
-  el("button", t("🔔 Уведомления: ", "🔔 Notifications: ") + (state.notify ? t("вкл", "on") : t("выкл", "off")), out, "wide", () => { state.notify = !state.notify; save(); draw(); });
-  el("small", t("Выбор сохраняется, но сообщения пока не отправляются.", "Your choice is saved, but no messages are sent yet."));
+  const toggle = (label, on, flip) => el("button", label + ": " + (on ? t("вкл", "on") : t("выкл", "off")), out, "wide", () => { flip(); save(); draw(); });
+  toggle(t("🔔 Уведомления", "🔔 Notifications"), !state.muted, () => state.muted = !state.muted);
+  toggle(t("✨ Анимации", "✨ Animations"), state.anim, () => state.anim = !state.anim);
   el("button", t("🌐 Язык: Русский", "🌐 Language: English"), out, "wide", () => { state.lang = t("en", "ru"); save(); draw(); });
 }
 function support() {
   el("h3", t("Поддержать автора", "Support the author"));
-  el("small", t("Покупайте по нашим ссылкам: автор получает вознаграждение от площадки.", "Buy through our links: the marketplace rewards the author."));
-  for (const [key, url] of [["lisskins", "https://lis-skins.com"], ["whitemarket", "https://white.market"], ["waxpeer", "https://waxpeer.com/r/shopitem"]])
-    el("button", NAMES[key], out, "wide", () => open_(key, "", url));
+  el("button", "❤️ DonationAlerts", out, "wide buy", () => external(DONATE));
 }
+const call = (method, body) => fetch(API + "/state", {method, body, headers: {Authorization: tg?.initData ? "tma " + tg.initData : "key " + webKey}})
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 function save() {
   if (!canSave) return;
   const value = JSON.stringify(state);
   if (cloud) cloud.setItem("profile", value);
   else try { localStorage.setItem("profile", value); } catch (e) {}
+  if (online) call("PUT", value).catch(() => {});
 }
-function load() {
-  return new Promise(done => {
-    const use = value => { try { if (value) Object.assign(state, JSON.parse(value)); else save(); } catch (e) { canSave = false; } done(); };
-    if (cloud) cloud.getItem("profile", (error, value) => { if (error) { canSave = false; done(); } else use(value); });
-    else { let v; try { v = localStorage.getItem("profile"); } catch (e) {} use(v); }
-  });
+const local = () => new Promise(done => {
+  const use = value => { try { if (value) Object.assign(state, JSON.parse(value)); } catch (e) { canSave = false; } done(); };
+  if (cloud) cloud.getItem("profile", (error, value) => { if (error) canSave = false; use(value); });
+  else { let v; try { v = localStorage.getItem("profile"); } catch (e) {} use(v); }
+});
+async function load() {
+  await local();
+  webKey = new URLSearchParams(location.hash.slice(1)).get("key") || "";
+  try {
+    if (webKey) { localStorage.setItem("key", webKey); history.replaceState(null, "", location.pathname); }
+    else webKey = localStorage.getItem("key") || "";
+  } catch (e) {}
+  if (API && (tg?.initData || webKey)) {
+    try {
+      const r = await call("GET");
+      if (r.state) Object.assign(state, r.state);
+      webKey = r.token; online = true;
+    } catch (e) {}
+  }
+  if (user.first_name) { state.name = user.first_name; state.photo = user.photo_url || ""; }
+  if (tg?.initData) state.auto = (user.language_code || "en").startsWith("ru") ? "ru" : "en";
+  save();
 }
 $("home").onclick = () => root(home);
 $("help").onclick = () => root(support);
@@ -255,22 +312,28 @@ $("burger").onclick = () => {
   const item = (text, icon, click) => { const b = el("button", "", menu, "", click); el("span", text, b); el("span", icon, b); };
   item(t("Профиль", "Profile"), "👤", () => go(profile));
   item(t("Настройки", "Settings"), "⚙️", () => go(settings));
-  item(t("Открыть сайт", "Open website"), "🌐", () => { menu.hidden = true; external(location.origin + location.pathname, {try_browser: "chrome"}); });
+  item(t("Открыть сайт", "Open website"), "🌐", () => { menu.hidden = true; external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), {try_browser: "chrome"}); });
 };
 q.oninput = () => { stack[stack.length - 1].q = q.value; draw(); };
-Promise.all([fetch("data.json", {cache: "no-cache"}).then(r => r.json()), load()]).then(([d]) => {
-  data = d;
-  for (const [name, offers, links] of d.items) {
+function merge(items) {
+  for (const [name, offers, links] of items) {
     const [group, wear] = split(name);
     if (!groups.has(group)) {
       groups.set(group, {});
-      const base = baseOf(group);
+      const base = data.meta[group] ? group : baseOf(group);
       if (!bases.has(base)) bases.set(base, []);
       bases.get(base)[group === base ? "unshift" : "push"](group);
     }
     groups.get(group)[wear] = [offers, links, name];
   }
+}
+Promise.all([fetch("data.json", {cache: "no-cache"}).then(r => r.json()), load()]).then(([d]) => {
+  data = d;
+  merge(d.items);
   root(home);
+  fetch("other.json", {cache: "no-cache"}).then(r => r.json()).then(o => {
+    Object.assign(data.meta, o.meta); merge(o.items); if (stack.length === 1) draw();
+  }).catch(() => {});
 }).catch(() => out.textContent = "Не удалось загрузить цены, откройте позже.");
 </script>
 </body>

@@ -71,21 +71,67 @@ WEAR = re.compile(r" \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-S
 def base(name):
     return WEAR.sub("", name).replace("StatTrak™ ", "").replace("Souvenir ", "")
 
-items = {n: o for n, o in prices.items() if n and (WEAR.search(n) or n.startswith("★"))}
+API = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/"
+def catalog(lang, file):
+    path = f"catalog/{lang}/{file}.json"  # собранный в задаче catalog
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return attempt(f"{lang}/{file}", lambda: get(f"{API}{lang}/{file}.json"), [])
+
+# файл каталога -> раздел (по-русски, по-английски)
+SECTIONS = {"skins": None, "crates": ("Контейнеры", "Containers"), "agents": ("Агенты", "Agents"),
+            "music_kits": ("Наборы музыки", "Music kits"), "stickers": ("Наклейки", "Stickers"),
+            "sticker_slabs": ("Наклейки в капсуле", "Sticker slabs"), "keychains": ("Брелоки", "Charms"),
+            "highlights": ("Сувенирные брелоки", "Souvenir charms"), "patches": ("Нашивки", "Patches"),
+            "graffiti": ("Граффити", "Graffiti"), "collectibles": ("Значки", "Pins"), "keys": ("Ключи", "Keys")}
+
+def crate_section(name):
+    for word, pair in (("Terminal", ("Терминалы", "Terminals")), ("Case", ("Кейсы", "Cases")),
+                       ("Capsule", ("Капсулы", "Capsules")), ("Package", ("Сувенирные наборы", "Souvenir packages"))):
+        if word in name:
+            return pair
+
+meta, ru_count = {}, 0
+for file, section in SECTIONS.items():
+    ru = {s["id"]: s for s in catalog("ru", file)}
+    ru_count += len(ru)
+    for s in catalog("en", file):
+        r = ru.get(s["id"], s)
+        key = s.get("name") if file == "skins" else s.get("market_hash_name")
+        if not key:
+            continue
+        pair = lambda k: [(r.get(k) or {}).get("name", ""), (s.get(k) or {}).get("name", "")]
+        entry = {"n": r.get("name", ""), "i": s.get("image", ""), "r": pair("rarity"),
+                 "k": (s.get("rarity") or {}).get("color", "")}
+        if file == "skins":
+            entry.update(c=pair("category"), w=pair("weapon"), f=[s.get("min_float"), s.get("max_float")])
+        else:
+            entry["c"] = list((file == "crates" and crate_section(key)) or section)
+        meta[key] = entry
+print("Позиций в каталоге:", len(meta), "русских:", ru_count)
+
+def base(name):
+    name = WEAR.sub("", name)
+    return name if name in meta else re.sub(r"^(★ )?(StatTrak™ |Souvenir )", r"\1", name)
+WEAR = re.compile(r" \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$")
+
+items, other = {}, {}
+for name, offers in prices.items():
+    if not name:
+        continue
+    key = base(name)
+    if key not in meta and name.startswith("Sealed Graffiti"):  # цвет граффити в скобках
+        parent = re.sub(r" \(([^)]*)\)$", "", name)
+        if parent in meta:
+            meta[name] = {**meta[parent], "n": meta[parent]["n"] + name[len(parent):]}
+            key = name
+    if WEAR.search(name) or name.startswith("★") or "w" in meta.get(key, {}):
+        items[name] = offers
+    elif key in meta:
+        other[name] = offers
 if not items:
     raise SystemExit("Нет данных, старая версия сайта остаётся")
-
-API = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/"
-en = attempt("каталог en", lambda: get(API + "en/skins.json"), [])
-ru = {s["id"]: s for s in attempt("каталог ru", lambda: get(API + "ru/skins.json"), [])}
-meta = {}
-for s in en:
-    r = ru.get(s["id"], s)
-    pair = lambda key: [(r.get(key) or {}).get("name", ""), (s.get(key) or {}).get("name", "")]
-    meta[s["name"]] = {"n": r.get("name", ""), "i": s.get("image", ""), "c": pair("category"), "w": pair("weapon"),
-                       "r": pair("rarity"), "k": (s.get("rarity") or {}).get("color", ""),
-                       "f": [s.get("min_float"), s.get("max_float")]}
-print("Скинов в каталоге:", len(meta))
 
 # самые продаваемые за 7 дней (данные Skinport)
 history = attempt("продажи", lambda: get("https://api.skinport.com/v1/sales/history?app_id=730&currency=USD", br=True), [])
@@ -109,9 +155,42 @@ rub = attempt("курс", lambda: get("https://open.er-api.com/v6/latest/USD")["
 
 os.makedirs("site", exist_ok=True)
 shutil.copy("index.html", "site/index.html")
-with open("site/data.json", "w", encoding="utf-8") as f:
-    json.dump({"updated": datetime.now(timezone.utc).isoformat(), "rub": rub, "top": top, "real": real,
-               "meta": {k: meta[k] for k in {base(n) for n in items} if k in meta},
-               "items": [[n, o, links.get(n, {})] for n, o in sorted(items.items())]},
-              f, ensure_ascii=False, separators=(",", ":"))
-print("Предметов:", len(items), "Популярных:", len(top))
+def dump(file, part, extra):
+    with open("site/" + file, "w", encoding="utf-8") as f:
+        json.dump({**extra, "meta": {k: meta[k] for k in {base(n) for n in part} if k in meta},
+                   "items": [[n, o, links.get(n, {})] for n, o in sorted(part.items())]},
+                  f, ensure_ascii=False, separators=(",", ":"))
+dump("data.json", items, {"updated": datetime.now(timezone.utc).isoformat(), "rub": rub, "top": top, "real": real})
+dump("other.json", other, {})
+print("Скинов:", len(items), "прочих предметов:", len(other))
+
+# уведомления о цене
+api, key, bot = (os.getenv(v, "").strip() for v in ("API_URL", "CRON_KEY", "BOT_TOKEN"))
+
+def post(url, body=None, headers={}):
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None,
+                                 headers={"User-Agent": "skin-price-bot", "Content-Type": "application/json", **headers})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+def notify(user):
+    for name, target in user["alerts"]:
+        offers = {k: v for k, v in prices.get(name, {}).items() if k != "steam"}
+        if not offers:
+            continue
+        market = min(offers, key=offers.get)
+        cost = round(offers[market] * rub)
+        if cost > target:
+            continue
+        skin = meta.get(base(name), {}).get("n") if user.get("lang") == "ru" else None
+        wear = WEAR.search(name)
+        title = f"{skin or name}" + (f" ({wear[1]})" if skin and wear else "")
+        text = (f"🔔 {title}\nСейчас {cost} ₽ на {market} (ваша цель {target} ₽)" if user.get("lang") == "ru"
+                else f"🔔 {name}\nNow {cost} RUB on {market} (your target {target} RUB)")
+        post(f"https://api.telegram.org/bot{bot}/sendMessage", {"chat_id": user["id"], "text": text})
+        post(api + "/fired", {"id": user["id"], "name": name, "target": target}, {"x-key": key})
+
+if api and key and bot and rub:
+    api = api.rstrip("/")
+    for user in attempt("уведомления", lambda: post(api + "/alerts", headers={"x-key": key}), []):
+        attempt("отправка", lambda: notify(user), None)
