@@ -16,24 +16,25 @@ small{opacity:.6}
 <input id="q" placeholder="Например: авп ахерон">
 <div id="out">Загружаю цены…</div>
 <script>
-// ЗАМЕНИТЕ адреса на свои реферальные ссылки. {name} заменится на название скина.
-const MARKETS = {   // площадки с ценами
-  lisskins:    ["LIS-SKINS",    "https://lis-skins.com/?rf=1730800"],
-  marketcsgo:  ["Market.CSGO",  "https://market.csgo.com"],
-  waxpeer:     ["Waxpeer",      "waxpeer.com/r/shopitem"],
-  whitemarket: ["White.market", "https://white.market/invite/093f488d85797761"],
-  skinport:    ["Skinport",     "https://skinport.com"]
+// Третье значение: ваш реферальный параметр, то есть часть реф-ссылки после "?" (например "ref=12345").
+// Второе значение: ссылка на скин, если в прайс-листе нет прямой. {name} заменится на название.
+const MARKETS = {
+  lisskins:    ["LIS-SKINS",    "https://lis-skins.com", ""],
+  marketcsgo:  ["Market.CSGO",  "https://market.csgo.com/en/?search={name}", ""],
+  waxpeer:     ["Waxpeer",      "https://waxpeer.com/?game=csgo&search={name}", ""],
+  whitemarket: ["White.market", "https://white.market", ""],
+  skinport:    ["Skinport",     "https://skinport.com/market?search={name}", ""]
 };
-const STEAM = "https://steamcommunity.com/market/listings/730/{name}"; // реф-программы нет
-const LINKS = [     // без бесплатных цен, только переход
-  ["CS.MONEY",  "https://cs.money"],
-  ["DMarket",   "https://dmarket.com"],
-  ["CSFloat",   "https://csfloat.com"],
-  ["Tradeit.gg","https://tradeit.gg"],
-  ["BUFF163",   "https://buff.163.com"],
-  ["SkinBaron", "https://skinbaron.de"],
-  ["ShadowPay", "https://shadowpay.com"],
-  ["BitSkins",  "https://bitskins.com"]
+const STEAM = "https://steamcommunity.com/market/listings/730/{name}";
+const LINKS = [
+  ["CS.MONEY",   "https://cs.money/market/buy/?search={name}", ""],
+  ["DMarket",    "https://dmarket.com/ingame-items/item-list/csgo-skins?title={name}", ""],
+  ["CSFloat",    "https://csfloat.com/search?market_hash_name={name}", ""],
+  ["Tradeit.gg", "https://tradeit.gg/csgo/store?search={name}", ""],
+  ["BUFF163",    "https://buff.163.com/market/csgo#tab=selling&search={name}", ""],
+  ["SkinBaron (главная)", "https://skinbaron.de", ""],
+  ["ShadowPay (главная)", "https://shadowpay.com", ""],
+  ["BitSkins (главная)",  "https://bitskins.com", ""]
 ];
 const ALIASES = {"авп":"awp","калаш":"ak-47","ак":"ak-47","эмка":"m4","дигл":"desert eagle","юсп":"usp-s","глок":"glock-18"};
 const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
@@ -46,8 +47,10 @@ function el(tag, text, onclick, cls) {
   e.textContent = text; e.onclick = onclick; if (cls) e.className = cls;
   out.append(e);
 }
-function open_(link, name) {
-  const url = link.replace("{name}", encodeURIComponent(name));
+function open_(link, name, ref) {
+  let [url, ...hash] = link.replace("{name}", encodeURIComponent(name)).split("#");
+  if (ref) url += (url.includes("?") ? "&" : "?") + ref;
+  if (hash.length) url += "#" + hash.join("#");
   tg?.initData ? tg.openLink(url) : window.open(url, "_blank");
 }
 function from(offers) {
@@ -63,16 +66,16 @@ function list() {
   for (const item of found)
     el("button", `${item[1]} · ${from(item[2])}`, () => show(item));
 }
-function show([, name, offers]) {
+function show([, name, offers, links = {}]) {
   out.textContent = "";
   el("button", "← Назад", list);
   el("p", name);
   Object.entries(offers).filter(([k]) => MARKETS[k]).sort((a, b) => a[1] - b[1]).forEach(([key, price], i) =>
     el("button", `${i ? "" : "🔥 "}${MARKETS[key][0]} — $${price.toFixed(2)}`,
-       () => open_(MARKETS[key][1], name), i ? "" : "best"));
+       () => open_(links[key] || MARKETS[key][1], name, MARKETS[key][2]), i ? "" : "best"));
   el("button", "Steam" + (offers.steam ? ` — ≈ $${offers.steam.toFixed(2)}` : " — проверить цену"), () => open_(STEAM, name));
   el("p", "Проверить цену на других площадках:");
-  for (const [title, link] of LINKS) el("button", title, () => open_(link, name));
+  for (const [title, link, ref] of LINKS) el("button", title, () => open_(link, name, ref));
   el("small", "Ссылки реферальные. Комиссии за пополнение не учтены.");
 }
 fetch("data.json", {cache: "no-cache"}).then(r => r.json()).then(d => { data = d; q.oninput = list; list(); })

@@ -18,11 +18,11 @@ def skinport():
                                  headers={"User-Agent": "Mozilla/5.0 skin-price-bot", "Accept-Encoding": "br"})
     with urllib.request.urlopen(req, timeout=120) as r:
         for item in json.loads(brotli.decompress(r.read())):
-            yield item.get("market_hash_name"), item.get("min_price")
+            yield item.get("market_hash_name"), item.get("min_price"), item.get("item_page")
 
 def lisskins():
     for r in rows(get("https://lis-skins.com/market_export_json/csgo.json")):
-        yield r.get("name") or r.get("market_hash_name"), r.get("unlocked_price") or r.get("price")
+        yield r.get("name") or r.get("market_hash_name"), r.get("unlocked_price") or r.get("price"), r.get("url")
 
 def marketcsgo():
     for r in rows(get("https://market.csgo.com/api/v2/prices/USD.json")):
@@ -37,17 +37,20 @@ def waxpeer():
 
 def whitemarket():
     for r in rows(get("https://export.white.market/v1/prices/730.json")):
-        yield r.get("market_hash_name") or r.get("name"), r.get("price")
+        yield r.get("market_hash_name") or r.get("name"), r.get("price"), r.get("market_product_link")
 
-prices = {}
+prices, links = {}, {}  # links: прямые ссылки на скин из прайс-листов
 for source in (lisskins, marketcsgo, waxpeer, whitemarket, skinport):
     key, count = source.__name__, 0
     try:
-        for name, price in source():
+        for name, price, *link in source():
             price = float(price or 0)
             if name and price > 0:
                 offers = prices.setdefault(name, {})
-                offers[key] = min(price, offers.get(key, price))
+                if price <= offers.get(key, price):
+                    offers[key] = price
+                    if link and link[0]:
+                        links.setdefault(name, {})[key] = link[0]
                 count += 1
         print(f"{key}: {count} цен")
     except Exception as e:  # одна упавшая площадка не ломает остальные
@@ -69,7 +72,7 @@ for name, offers in sorted(prices.items()):
     if not name or not (WEAR.search(name) or name.startswith("★")):
         continue  # не скин: наклейки, кейсы и прочее
     base = WEAR.sub("", name).replace("StatTrak™ ", "").replace("Souvenir ", "")
-    items.append([russian.get(base, ""), name, offers])
+    items.append([russian.get(base, ""), name, offers, links.get(name, {})])
 if not items:
     raise SystemExit("Нет данных, старая версия сайта остаётся")
 
