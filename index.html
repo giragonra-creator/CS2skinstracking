@@ -232,8 +232,11 @@ function draw() {
   paintTabs();
 }
 const go = f => { currentStack().push({ f, q: "" }); draw(); scrollTo(0, 0); };
+let tapInfo = { id: "", t: 0 };
 const switchTab = id => {
-  if (id === activeTab && stacks[id]) stacks[id] = [{ f: TAB_ROOTS[id], q: "" }];
+  const now = Date.now(), again = id === activeTab && tapInfo.id === id && now - tapInfo.t < 420;
+  tapInfo = again ? { id: "", t: 0 } : { id, t: now };
+  if (again && stacks[id]) stacks[id] = [{ f: TAB_ROOTS[id], q: "" }];
   activeTab = id; draw(); scrollTo(0, 0);
 };
 function openMenuPage(f) {
@@ -499,7 +502,7 @@ function wallet() {
   show();
   const id = setInterval(() => box.isConnected ? show() : clearInterval(id), 1000);
 }
-const dur = () => state.fast ? 2000 : 3800;
+const dur = () => state.fast ? 2000 : 8000;
 const caseDur = () => state.fast ? 2000 : 7000;
 function fastBtn(parent, cls = "") {
   const b = el("button", "", parent, "fast " + cls + (state.fast ? " on" : ""), () => { state.fast = !state.fast; save(); draw(); });
@@ -545,7 +548,6 @@ function crateOpen(ci) {
     box.innerHTML = crate(ci) + '<i class="flash"></i>';
     requestAnimationFrame(() => ov.classList.add("shake"));
     setTimeout(() => { ov.classList.add("open"); sfx("tick"); }, 460);
-    setTimeout(() => launchConfetti(22), 620);
     setTimeout(() => { ov.remove(); done(); }, 1120);
   });
 }
@@ -746,6 +748,7 @@ function upgrader() {
       el("h3", won ? t("✅ Успех!", "✅ Success!") : t("❌ Не повезло", "❌ Lost"), result, "center");
       if (won) { prize(result, target); showUpgradeDrop(target); }
       el("button", t("Ещё раз", "Again"), result, "wide", draw);
+      if (!won) setTimeout(() => { if (document.body.contains(result)) draw(); }, 2000);
     };
     if (!state.anim) return finish();
     sfx("tick");
