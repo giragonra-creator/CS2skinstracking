@@ -517,11 +517,32 @@ function wallet() {
 }
 const dur = () => state.fast ? 2000 : 6000;
 const caseDur = () => state.fast ? 1900 : 5000;
-function spinTicks(total) {
+function bez(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const fx = t => ((ax * t + bx) * t + cx) * t;
+  const dx = t => (3 * ax * t + 2 * bx) * t + cx;
+  const fy = t => ((ay * t + by) * t + cy) * t;
+  return x => {
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const e = fx(t) - x, d = dx(t);
+      if (Math.abs(e) < 1e-4 || Math.abs(d) < 1e-6) break;
+      t = Math.max(0, Math.min(1, t - e / d));
+    }
+    return fy(t);
+  };
+}
+function cross(yAt, p) {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (yAt(m) < p) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+function needleTicks(fastMs, slowMs, fastDeg, slowDeg) {
   if (state.sound === false || !ac()) return;
-  const base = audio.currentTime + .05;
-  let at = 0, gap = 230;
-  while (at < total - 320) { click(base + at / 1000, 1450, .055, .04); at += gap; gap *= 1.17; }
+  const base = audio.currentTime + .06, yf = bez(.3, .05, .5, .9), ys = bez(.35, .47, .6, .95), step = 40;
+  for (let d = step; d < fastDeg; d += step) click(base + cross(yf, d / fastDeg) * fastMs / 1000, 1500, .055, .038);
+  for (let d = 20; d <= slowDeg; d += 20) click(base + (fastMs + cross(ys, d / slowDeg) * slowMs) / 1000, 1380, .05, .04);
 }
 function caseTicks() {
   if (state.sound === false || !ac()) return;
@@ -575,13 +596,52 @@ function tone(when, freq, dur, gain, type) {
     o.connect(g); g.connect(audio.destination); o.start(when); o.stop(when + dur + .02);
   } catch (e) {}
 }
+let cheerEl = null, cheerReady = false;
+function initCheer() {
+  try {
+    cheerEl = new Audio("cheer.mp3");
+    cheerEl.preload = "auto";
+    cheerEl.volume = .5;
+    cheerEl.addEventListener("canplaythrough", () => { cheerReady = true; });
+    cheerEl.addEventListener("error", () => { cheerReady = false; cheerEl = null; });
+    cheerEl.load();
+  } catch (e) { cheerEl = null; cheerReady = false; }
+}
+function cheer(when) {
+  try {
+    const s = audio.createBufferSource(), bp = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = noise(); s.loop = true;
+    bp.type = "bandpass"; bp.Q.value = .8;
+    bp.frequency.setValueAtTime(700, when);
+    bp.frequency.linearRampToValueAtTime(1500, when + .55);
+    g.gain.setValueAtTime(.0001, when);
+    g.gain.linearRampToValueAtTime(.06, when + .22);
+    g.gain.exponentialRampToValueAtTime(.0001, when + 1.4);
+    s.connect(bp); bp.connect(g); g.connect(audio.destination);
+    s.start(when); s.stop(when + 1.5);
+    [0, .16].forEach((d, i) => {
+      const o = audio.createOscillator(), og = audio.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(500 + i * 70, when + d);
+      o.frequency.exponentialRampToValueAtTime(880 + i * 120, when + d + .18);
+      og.gain.setValueAtTime(.0001, when + d);
+      og.gain.linearRampToValueAtTime(.028, when + d + .03);
+      og.gain.exponentialRampToValueAtTime(.0001, when + d + .24);
+      o.connect(og); og.connect(audio.destination);
+      o.start(when + d); o.stop(when + d + .26);
+    });
+  } catch (e) {}
+}
 function sfx(kind) {
   if (state.sound === false || !ac()) return;
   const t = audio.currentTime + .01;
   if (kind === "ratchet") { click(t, 1500, .12, .045); tone(t, 470, .05, .05, "square"); }
   else if (kind === "tick") click(t, 2200, .1, .035);
   else if (kind === "open") { click(t, 1200, .16, .1); tone(t, 420, .16, .07); tone(t + .1, 700, .2, .07); tone(t + .22, 1040, .32, .06); }
-  else if (kind === "win") { [720, 960, 1200, 1560].forEach((f, i) => tone(t + i * .09, f, .22, .09)); click(t, 2600, .1, .05); }
+  else if (kind === "win") {
+    if (cheerReady && cheerEl) { try { cheerEl.currentTime = 0; cheerEl.play(); } catch (e) {} } else cheer(t + .05);
+    [720, 960, 1200, 1560].forEach((f, i) => tone(t + i * .09, f, .22, .065)); click(t, 2600, .08, .05);
+  }
   else if (kind === "lose") { tone(t, 280, .2, .08, "sawtooth"); tone(t + .13, 170, .3, .07, "sawtooth"); }
 }
 function launchConfetti(count = 46) {
@@ -830,18 +890,18 @@ function upgrader() {
     sfx("tick");
     const half = chance * 1.8, needle = $("needle"), spin = dur(), side = Math.random() < .5 ? -1 : 1;
     const reach = won ? rnd(half * .55, half * .95) : Math.min(178, rnd(half * 1.05, half * 1.45 + 8));
-    const angle = side * reach, turns = state.fast ? 1800 : 3600, total = turns + angle;
+    const angle = side * reach, turns = state.fast ? 1080 : 2520, total = turns + angle;
     const fastMs = Math.round(spin * .66), slowMs = spin - fastMs;
     setTimeout(() => {
       needle.setAttribute("class", "spin");
       needle.style.transition = `transform ${fastMs}ms cubic-bezier(.3,.05,.5,.9)`;
       needle.style.transform = `rotate(${(total - 180).toFixed(1)}deg)`;
       setTimeout(() => {
-        needle.style.transition = `transform ${slowMs}ms cubic-bezier(.3,.55,.45,1)`;
+        needle.style.transition = `transform ${slowMs}ms cubic-bezier(.35,.47,.6,.95)`;
         needle.style.transform = `rotate(${total.toFixed(1)}deg)`;
       }, fastMs);
     }, 60);
-    spinTicks(spin);
+    needleTicks(fastMs, slowMs, total - 180, 180);
     setTimeout(finish, spin + 300);
   });
   go_.innerHTML = ICONS.up + "<span>" + t("Улучшить", "Upgrade") + "</span>";
@@ -950,7 +1010,7 @@ function merge(items) {
 Promise.all([fetch("data.json", { cache: "no-cache" }).then(r => r.json()), load()]).then(([d]) => {
   data = d;
   merge(d.items);
-  $("burger").innerHTML = ICONS.menu; lights(); addEventListener("resize", placeDrop);
+  $("burger").innerHTML = ICONS.menu; lights(); initCheer(); addEventListener("resize", placeDrop);
   switchTab("home"); snow();
   fetch("other.json", { cache: "no-cache" }).then(r => r.json()).then(o => {
     Object.assign(data.meta, o.meta); merge(o.items); if (currentStack().length === 1) draw();
