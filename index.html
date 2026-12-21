@@ -19,12 +19,7 @@ input,.wide{width:100%;margin-bottom:8px;text-align:left}
 .on{outline:2px solid #8fdcff}
 .buy{background:#ff9f1c;color:#111;font-weight:700;text-align:center!important}
 b{color:#3ddc97}small{opacity:.6}
-.nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
-.bar{flex:1;display:flex;background:#1b3558ee;border-radius:40px;padding:5px}
-.bar button{flex:1;background:none;border-radius:36px;padding:7px;font-size:12px}
-.nav .on,.seg .on{background:#2f5a8f;outline:0}
-#burger{width:62px;border-radius:50%;background:#1b3558ee;font-size:24px}
-#menu{position:fixed;right:10px;bottom:84px;width:230px;background:#1b3558;border-radius:18px;padding:6px}
+#menu{position:fixed;right:10px;bottom:100px;width:230px;background:#1b3558;border-radius:18px;padding:6px}
 #menu button{width:100%;display:flex;justify-content:space-between;background:none}
 [hidden]{display:none!important}
 .ava{width:110px;height:110px;margin:8px auto;border-radius:50%;border:4px solid #3ddc97;display:flex;align-items:center;justify-content:center;font-size:44px;object-fit:cover}
@@ -47,7 +42,6 @@ input,button{border:1px solid #2f5a8f}
 .arena{display:grid;grid-template-columns:1fr 124px 1fr;gap:6px;align-items:center;margin-bottom:8px}
 .slot{background:#0d1d38;border-radius:14px;min-height:130px;padding:6px;font-size:12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .slot img{height:44px;max-width:100%;object-fit:contain}
-.bar button{font-size:11px;padding:7px 2px}
 .wallet{background:#1b3558;border-radius:12px;padding:10px;margin-bottom:8px;font-weight:700}
 .big{font-size:46px}
 .view{position:relative;overflow:hidden;background:#142c4d;border-radius:14px;height:130px;margin:8px 0}
@@ -61,13 +55,26 @@ input,button{border:1px solid #2f5a8f}
 .needle{position:absolute;left:50%;top:0;width:4px;height:50%;margin-left:-2px;background:#fff;transform-origin:bottom center;z-index:2;border-radius:2px}
 button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);filter:brightness(1.3)}
 .noanim button{transition:none}.noanim button:active{transform:none;filter:none}
+.nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10}
+.garland{position:relative;padding:3px;border-radius:40px;background:repeating-linear-gradient(115deg,#1f9d55 0 5px,#d7263d 5px 10px,#f4c542 10px 14px,#e9f3ff 14px 16px);box-shadow:0 6px 20px #0009}
+.bar{position:relative;display:flex;align-items:center;background:#0f2447ee;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:37px;padding:5px}
+.bar button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;border:0;border-radius:30px;background:none;color:#a9c4e6;font-size:10.5px;line-height:1.1}
+.bar button.on{color:#fff;background:none;outline:0}
+.bar button svg{width:21px;height:21px}
+#burger{flex:0 0 46px!important}
+.drop{position:absolute;top:5px;bottom:5px;left:0;width:0;opacity:0;border-radius:30px;background:linear-gradient(rgba(255,255,255,.36),rgba(255,255,255,.14));border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 6px rgba(255,255,255,.35);transition:left .4s cubic-bezier(.3,1.4,.5,1),width .4s cubic-bezier(.3,1.4,.5,1)}
+.noanim .drop{transition:none}
+.bulb{position:absolute;top:-3px;width:7px;height:7px;margin-left:-3px;border-radius:50%;animation:tw 2.4s ease-in-out infinite}
+.noanim .bulb{animation:none}
+@keyframes tw{50%{opacity:.35}}
+#q{padding-left:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%239fc9f5%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M1.8 12C4 8 7.7 6 12 6s8 2 10.2 6c-2.2 4-5.9 6-10.2 6S4 16 1.8 12z%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223.6%22/%3E%3Cpath d=%22M9.4 14.6 6.4 18%22/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center;background-size:20px}
 </style>
 </head>
-<body style="padding-bottom:100px">
-<input id="q" placeholder="🔍 Напишите название скина">
+<body style="padding-bottom:110px">
+<input id="q" placeholder="Напишите название скина">
 <div id="out">Загрузка…</div>
 <div id="menu" hidden></div>
-<div class="nav"><div class="bar"><button id="home"></button><button id="cases"></button><button id="upg"></button><button id="help"></button></div><button id="burger">☰</button></div>
+<div class="nav"><div class="garland" id="garland"><div class="bar"><i class="drop" id="drop"></i><button id="home"></button><button id="cases"></button><button id="upg"></button><button id="help"></button><button id="burger"></button></div></div></div>
 <script>
 const API = ""; // адрес вашего Cloudflare Worker, например https://skin-api.ИМЯ.workers.dev
 const DONATE = "https://www.donationalerts.com/r/skintracking";
@@ -128,25 +135,49 @@ function picture(src, parent, cls) {
   const i = el("img", "", parent, cls);
   i.src = src; i.loading = "lazy"; i.alt = "";
 }
+const ic = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ICONS = {
+  home: ic('<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/><path d="M16.5 7V4.5h2V9"/>'),
+  cases: ic('<path d="M4 10V8.5A3.5 3.5 0 0 1 7.5 5h9A3.5 3.5 0 0 1 20 8.5V10"/><rect x="4" y="10" width="16" height="9.5" rx="2"/><path d="M7.5 10v9.5M16.5 10v9.5"/><path d="M10.5 10v3.5h3V10"/>'),
+  help: ic('<g transform="translate(7 1.5) scale(.42)"><path stroke-width="4.8" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></g><path d="M2.5 14.5h4l3.2 1.6h5.3a1.4 1.4 0 0 0 0-2.8h-3"/><path d="M15 15.4l4.3-1.8a1.6 1.6 0 0 1 1.4 2.8L15.4 20H9L6.2 18.6H2.5"/>'),
+  menu: ic('<path d="M4 7h16M4 12h16M4 17h16"/>')
+};
+// innerHTML тут безопасен: в него попадают только значки и подписи из кода
+const tab = (id, icon, label) => { $(id).innerHTML = icon + "<span>" + label + "</span>"; };
+function placeDrop() {
+  const on = ["home", "cases", "upg", "help"].map($).find(b => b.className === "on"), drop = $("drop");
+  if (!on || !on.offsetWidth) return;
+  drop.style.opacity = 1; drop.style.left = on.offsetLeft + "px"; drop.style.width = on.offsetWidth + "px";
+}
+function lights() {
+  const g = $("garland"), colors = ["#ff4d4d", "#ffd23f", "#4dd2ff", "#5cff8a"], n = Math.max(6, Math.round((g.offsetWidth || 340) / 46));
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("i");
+    d.className = "bulb"; d.style.left = 9 + (i + .5) / n * 82 + "%"; d.style.background = colors[i % 4];
+    d.style.boxShadow = "0 0 7px " + colors[i % 4]; d.style.animationDelay = i * .3 + "s";
+    g.append(d);
+  }
+}
 function draw() {
   const s = stack[stack.length - 1];
   out.textContent = ""; menu.hidden = true; searchUsed = false;
   if (q.value !== s.q) q.value = s.q;
   document.body.classList.toggle("noanim", !state.anim);
-  $("home").textContent = "⛄ " + t("Главная", "Home");
-  $("cases").textContent = "🎁 " + t("Кейсы", "Cases");
-  $("upg").innerHTML = CHEV + " " + t("Апгрейдер", "Upgrader");
-  $("help").textContent = "🎄 " + t("Поддержать автора", "Support");
+  tab("home", ICONS.home, t("Главная", "Home"));
+  tab("cases", ICONS.cases, t("Кейсы", "Cases"));
+  tab("upg", CHEV.replace('width="15" height="15"', 'width="21" height="21"'), t("Апгрейдер", "Upgrader"));
+  tab("help", ICONS.help, t("Поддержать автора", "Support"));
   for (const [id, f] of [["home", home], ["cases", cases], ["upg", upgrader], ["help", support]]) $(id).className = stack[0].f === f ? "on" : "";
   if (stack.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { stack.pop(); draw(); });
   s.f();
   q.hidden = !searchUsed;
+  placeDrop();
 }
 const go = f => { stack.push({f, q: ""}); draw(); scrollTo(0, 0); };
 const root = f => { stack = []; go(f); };
 function words() {
   searchUsed = true; q.hidden = false;
-  q.placeholder = "🔍 " + t("Напишите название скина", "Type a skin name");
+  q.placeholder = t("Напишите название скина", "Type a skin name");
   return norm(q.value).split(/\s+/).filter(Boolean).map(w => ALIASES[w] || w);
 }
 const match = (g, w) => w.every(x => norm(g + " " + (info(g).n || "")).includes(x));
@@ -203,7 +234,7 @@ function home() {
   }));
   el("h3", "🔥 " + (data.real ? t("Часто покупают", "Best sellers") : t("Популярные", "Popular")));
   cards(data.top.map(split));
-  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v9");
+  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v10");
 }
 function open_(key, name, link) {
   let url = (link || URLS[key]).replace("{name}", encodeURIComponent(name));
@@ -448,10 +479,6 @@ function candidates(mine, w) {
 function upgrader() {
   wallet(); buildPool();
   el("h3", "", out).innerHTML = CHEV + " " + t("Апгрейдер", "Upgrader");
-  if (!state.inv.length) {
-    el("small", t("Нет доступных предметов для апгрейда.", "No items available for an upgrade."));
-    return void el("button", t("Откройте любой кейс", "Open any case"), out, "wide buy", () => root(cases));
-  }
   up.sel = up.sel.filter(i => i < state.inv.length);
   const mine = up.sel.reduce((s, i) => s + state.inv[i][1], 0), w = words();
   if (up.target && up.target.p <= mine) up.target = null;
@@ -496,6 +523,7 @@ function upgrader() {
   const total = state.inv.reduce((s, x) => s + x[1], 0);
   el("h4", `${t("Мои предметы", "My items")} (${state.inv.length} ${t("шт на", "pcs worth")} ${fmt(total)})`);
   const mineGrid = el("div", "", out, "grid");
+  if (!state.inv.length) el("small", t("Ваш инвентарь пуст", "Your inventory is empty"), out);
   state.inv.forEach(([name, p], i) => itemCard(mineGrid, {name, p, g: split(name)[0]}, null, () => {
     up.sel = up.sel.includes(i) ? up.sel.filter(x => x !== i) : up.sel.length < 6 ? up.sel.concat(i) : up.sel;
     up.target = null; draw();
@@ -509,7 +537,7 @@ function snow() {
   let w, h;
   const fit = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
   fit(); addEventListener("resize", fit);
-  const flakes = Array.from({length: 55}, () => ({x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.5, s: .4 + Math.random(), d: Math.random() * 6}));
+  const flakes = Array.from({length: 24}, () => ({x: Math.random() * w, y: Math.random() * h, r: .8 + Math.random() * 1.7, s: .4 + Math.random(), d: Math.random() * 6}));
   const step = () => {
     g.clearRect(0, 0, w, h);
     if (state.anim && !document.hidden) {
@@ -517,7 +545,7 @@ function snow() {
       for (const f of flakes) {
         f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .5;
         if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
-        g.globalAlpha = .35 + f.r / 5; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.3); g.fill();
+        g.globalAlpha = .22 + f.r / 9; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.3); g.fill();
       }
     }
     requestAnimationFrame(step);
@@ -589,6 +617,7 @@ function merge(items) {
 Promise.all([fetch("data.json", {cache: "no-cache"}).then(r => r.json()), load()]).then(([d]) => {
   data = d;
   merge(d.items);
+  $("burger").innerHTML = ICONS.menu; lights(); addEventListener("resize", placeDrop);
   root(home); snow();
   fetch("other.json", {cache: "no-cache"}).then(r => r.json()).then(o => {
     Object.assign(data.meta, o.meta); merge(o.items); if (stack.length === 1) draw();
