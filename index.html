@@ -35,7 +35,9 @@ input,button{border:1px solid #2f5a8f}
 .badge.hit{background:#ff8a1f}
 .chip{position:relative;z-index:2;background:#0008;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px}
 .gold{color:#ffd23f}
-.item{position:relative;background:#1b3558;border-radius:14px;padding:8px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;box-sizing:border-box;height:100%}
+.item{position:relative;background:#1b3558;border-radius:14px;padding:8px 8px 10px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;box-sizing:border-box;overflow:hidden}
+.icell{display:flex;flex-direction:column;gap:9px;min-width:0}
+.icell .item{flex:1}
 .item img{width:100%;height:78px;object-fit:contain}
 .item b{color:#fff}
 .tag{position:absolute;top:6px;left:8px;font-size:11px;font-weight:700}
@@ -77,7 +79,7 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 .gwrap{position:relative;width:100%;max-width:360px;margin:0 auto;padding-bottom:8px}
 .row2{display:flex;gap:8px;margin:8px 0}
 .row2 .buy{flex:1;margin:0}
-.sell{width:100%;padding:6px;font-size:12px;margin-top:auto}
+.sell{width:100%;padding:8px;font-size:12px;margin:0;flex:0 0 auto;background:#243f66;border:1px solid #3f6ea8;border-radius:12px;color:#dbe9ff}
 .fast svg,.tabs button svg{width:18px;height:18px}
 .upbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:10px 0;padding:15px;border-radius:14px;border:0;background:linear-gradient(#f3d11c,#b99700);color:#1a1a1a;font-size:18px;font-weight:800;box-shadow:inset 0 1px 0 #fff6,0 4px 14px #0007}
 .upbtn:disabled{opacity:.45}
@@ -87,6 +89,24 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 @keyframes shake{0%,100%{transform:rotate(0deg) scale(1)}25%{transform:rotate(-5deg) scale(1.04)}75%{transform:rotate(5deg) scale(1.04)}}
 .confetti{position:fixed;top:-14px;width:10px;height:16px;border-radius:2px;pointer-events:none;z-index:60;animation:fall var(--d,2.4s) linear forwards}
 @keyframes fall{to{transform:translate3d(var(--x,0px),105vh,0) rotate(720deg);opacity:0}}
+.dialog-ov{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(6,11,20,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.dialog{width:100%;max-width:340px;background:#12294a;border:1px solid #3a6ba6;border-radius:18px;padding:16px;box-shadow:0 20px 46px #000b;text-align:center;animation:dialogIn .18s ease-out}
+.dialog h3{margin:0 0 8px;font-size:17px;line-height:1.3}
+.dialog small{display:block;margin-bottom:14px;line-height:1.4;opacity:.75}
+.dialog .row2{margin:0;gap:8px}
+.dialog .row2 button{flex:1;min-height:46px;padding:10px;font-weight:700;border-radius:12px}
+@keyframes dialogIn{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}
+.crate-fx{background:rgba(6,11,20,.94)}
+.crate-fx .fxbox{position:relative;width:250px;height:215px;display:flex;align-items:center;justify-content:center}
+.crate-fx .fxbox svg{width:100%;height:100%;overflow:visible}
+.crate-fx .flash{position:absolute;left:50%;top:52%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:radial-gradient(circle,#fff,#ffd23f66 50%,transparent 72%);opacity:0;transform:scale(.25);transition:opacity .4s ease-out,transform .55s ease-out;pointer-events:none}
+.crate-fx.shake .fxbox svg{animation:crateShake .46s ease-in-out}
+.crate-fx.open .fxbox svg{animation:crateBurst .55s cubic-bezier(.3,.8,.4,1) forwards}
+.crate-fx.open .lid{animation:lidFly .5s cubic-bezier(.2,.7,.3,1) forwards;transform-box:fill-box;transform-origin:50% 100%}
+.crate-fx.open .flash{opacity:1;transform:scale(2.7)}
+@keyframes crateShake{0%,100%{transform:rotate(0) scale(1)}22%{transform:rotate(-5deg) scale(1.04)}48%{transform:rotate(5deg) scale(1.06)}74%{transform:rotate(-3deg) scale(1.05)}}
+@keyframes crateBurst{0%{transform:scale(1.06) rotate(0);opacity:1}40%{transform:scale(1.18) rotate(-4deg);opacity:1;filter:brightness(1.75)}100%{transform:scale(.55) rotate(13deg) translateY(-46px);opacity:0;filter:brightness(2.4)}}
+@keyframes lidFly{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(-46px) rotate(-16deg);opacity:0}}
 </style>
 </head>
 <body style="padding-bottom:110px">
@@ -161,9 +181,15 @@ const ICONS = {
 };
 const tab = (id, icon, label) => { $(id).innerHTML = icon + "<span>" + label + "</span>"; };
 function placeDrop() {
-  const on = ["home", "cases", "upg", "inv", "help"].map($).find(b => b.className === "on"), drop = $("drop");
-  if (!on || !on.offsetWidth) return;
-  drop.style.opacity = 1; drop.style.left = on.offsetLeft + "px"; drop.style.width = on.offsetWidth + "px";
+  const drop = $("drop"), btn = ["home", "cases", "upg", "inv", "help", "burger"].map($).find(b => b.className === "on");
+  if (!btn || !btn.offsetWidth) { drop.style.opacity = 0; return; }
+  drop.style.opacity = 1; drop.style.left = btn.offsetLeft + "px"; drop.style.width = btn.offsetWidth + "px";
+}
+function paintTabs() {
+  const burgerOn = activeTab === "menu" || !menu.hidden;
+  for (const id of Object.keys(TAB_ROOTS)) $(id).className = !burgerOn && activeTab === id ? "on" : "";
+  $("burger").className = burgerOn ? "on" : "";
+  placeDrop();
 }
 function lights() {
   const g = $("garland"), colors = ["#ff4d4d", "#ffd23f", "#4dd2ff", "#5cff8a"], n = Math.max(6, Math.round((g.offsetWidth || 340) / 46));
@@ -183,8 +209,10 @@ const stacks = {
   cases: [{ f: cases, q: "" }],
   upg: [{ f: upgrader, q: "" }],
   inv: [{ f: inventoryPage, q: "" }],
-  help: [{ f: support, q: "" }]
+  help: [{ f: support, q: "" }],
+  menu: []
 };
+let prevTab = "home";
 const currentStack = () => stacks[activeTab];
 
 function draw() {
@@ -197,14 +225,22 @@ function draw() {
   tab("upg", CHEV.replace('width="15" height="15"', 'width="21" height="21"'), t("Апгрейдер", "Upgrader"));
   tab("inv", ICONS.inv, t("Инвентарь", "Inventory"));
   tab("help", ICONS.help, t("Поддержать автора", "Support"));
-  for (const id of Object.keys(TAB_ROOTS)) $(id).className = activeTab === id ? "on" : "";
-  if (st.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { st.pop(); draw(); });
+  if (activeTab === "menu") el("button", "← " + t("Назад", "Back"), out, "wide", () => switchTab(prevTab));
+  else if (st.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { st.pop(); draw(); });
   s.f();
   q.hidden = !searchUsed;
-  placeDrop();
+  paintTabs();
 }
 const go = f => { currentStack().push({ f, q: "" }); draw(); scrollTo(0, 0); };
-const switchTab = id => { activeTab = id; draw(); scrollTo(0, 0); };
+const switchTab = id => {
+  if (id === activeTab && stacks[id]) stacks[id] = [{ f: TAB_ROOTS[id], q: "" }];
+  activeTab = id; draw(); scrollTo(0, 0);
+};
+function openMenuPage(f) {
+  if (activeTab !== "menu") prevTab = activeTab;
+  activeTab = "menu"; stacks.menu = [{ f, q: "" }];
+  draw(); scrollTo(0, 0);
+}
 function words() {
   searchUsed = true; q.hidden = false;
   q.placeholder = t("Напишите название скина", "Type a skin name");
@@ -403,7 +439,7 @@ function crate(i) {
 <circle cx="60" cy="52" r="52" fill="url(#cr${i})"/><ellipse cx="64" cy="90" rx="44" ry="8" fill="#0009"/>
 <polygon points="${pts([L(0, 0), L(1, 0), L(1, 36), L(0, 36)])}" fill="url(#cl${i})"/>
 <polygon points="${pts([R(0, 0), R(1, 0), R(1, 36), R(0, 36)])}" fill="url(#cs${i})"/>
-<polygon points="${pts([T(0), [96, 32], [60, 50], [24, 32]])}" fill="url(#ct${i})"/>
+<g class="lid"><polygon points="${pts([T(0), [96, 32], [60, 50], [24, 32]])}" fill="url(#ct${i})"/></g>
 <polygon points="${pts([L(0, 0), L(1, 0), L(1, 12), L(0, 12)])}" fill="#fff" opacity=".18"/><polygon points="${pts([R(0, 0), R(1, 0), R(1, 12), R(0, 12)])}" fill="#fff" opacity=".09"/>
 ${strap(.12, .26)}${strap(.74, .88)}${strapR(.12, .26)}${strapR(.74, .88)}
 <path d="M${L(0, 12)}L${L(1, 12)}L${R(1, 12)}" fill="none" stroke="#0b1424" stroke-opacity=".45" stroke-width="1"/>
@@ -463,7 +499,8 @@ function wallet() {
   show();
   const id = setInterval(() => box.isConnected ? show() : clearInterval(id), 1000);
 }
-const dur = () => state.fast ? 850 : 3800;
+const dur = () => state.fast ? 2000 : 3800;
+const caseDur = () => state.fast ? 2000 : 7000;
 function fastBtn(parent, cls = "") {
   const b = el("button", "", parent, "fast " + cls + (state.fast ? " on" : ""), () => { state.fast = !state.fast; save(); draw(); });
   b.innerHTML = ICONS.bolt;
@@ -500,6 +537,17 @@ function launchConfetti(count = 46) {
     document.body.append(p);
     setTimeout(() => p.remove(), 3200);
   }
+}
+function crateOpen(ci) {
+  return new Promise(done => {
+    const ov = el("div", "", document.body, "drop-overlay crate-fx");
+    const box = el("div", "", ov, "fxbox");
+    box.innerHTML = crate(ci) + '<i class="flash"></i>';
+    requestAnimationFrame(() => ov.classList.add("shake"));
+    setTimeout(() => { ov.classList.add("open"); sfx("tick"); }, 460);
+    setTimeout(() => launchConfetti(22), 620);
+    setTimeout(() => { ov.remove(); done(); }, 1120);
+  });
 }
 function showUpgradeDrop(item) {
   launchConfetti(54);
@@ -540,13 +588,31 @@ function cases() {
     el("span", t(ru, en), b, "chip"); el("span", fmt(cost), b, "chip gold");
   });
 }
+function confirmBox(heading, note, onYes) {
+  const ov = el("div", "", document.body, "dialog-ov");
+  const box = el("div", "", ov, "dialog");
+  el("h3", heading, box);
+  if (note) el("small", note, box);
+  const row = el("div", "", box, "row2");
+  el("button", t("Отмена", "Cancel"), row, "", () => ov.remove());
+  el("button", t("Продать", "Sell"), row, "buy", () => { ov.remove(); onYes(); });
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+}
 function inventoryPage() {
   const total = state.inv.reduce((s, x) => s + x[1], 0);
   el("h3", `${t("Инвентарь", "Inventory")} ${state.inv.length}/${MAX_INV}`);
   if (!state.inv.length) return void el("small", t("Ваш инвентарь пуст", "Your inventory is empty"));
-  el("button", t("Продать всё за ", "Sell all for ") + fmt(total), out, "wide buy", () => { state.inv = []; change(total); draw(); });
+  el("button", t("Продать всё за ", "Sell all for ") + fmt(total), out, "wide buy", () => {
+    confirmBox(t("Вы точно хотите продать все скины?", "Are you sure you want to sell all skins?"),
+      `${t("Предметов", "Items")}: ${state.inv.length} · ${fmt(total)}`,
+      () => { state.inv = []; change(total); draw(); });
+  });
   const grid = el("div", "", out, "grid");
-  state.inv.forEach(([name, p], i) => el("button", t("Продать", "Sell"), itemCard(grid, { name, p, g: split(name)[0] }, null), "sell", () => { state.inv.splice(i, 1); change(p); draw(); }));
+  state.inv.forEach(([name, p], i) => {
+    const cell = el("div", "", grid, "icell");
+    itemCard(cell, { name, p, g: split(name)[0] }, null);
+    el("button", t("Продать", "Sell"), cell, "sell", () => { state.inv.splice(i, 1); change(p); draw(); });
+  });
 }
 function openCase(ci) {
   const [ru, en, cost] = CASES[ci];
@@ -560,12 +626,11 @@ function openCase(ci) {
   const label = () => t("Открыть ", "Open ") + (qty > 1 ? "×" + qty + " " : "") + t("за ", "for ") + fmt(cost * qty);
   const qb = QTY.map(n => el("button", "×" + n, qrow, n === qty ? "on" : "", () => { qty = n; qb.forEach((b, j) => { b.className = QTY[j] === n ? "on" : ""; }); btn.textContent = label(); }));
   fastBtn(act); soundBtn(act);
-  const btn = el("button", label(), act, "buy", () => {
+  const btn = el("button", label(), act, "buy", async () => {
     if (state.vmoney < cost * qty) return void (btn.textContent = t("Не хватает денег", "Not enough money"));
     if (state.inv.length + qty > MAX_INV) return void (btn.textContent = t("Мало места в инвентаре", "Not enough inventory space"));
     if (!list.length) return;
     btn.disabled = true; change(-cost * qty);
-    crateHero.hidden = true; titleEl.hidden = true;
     const wins = Array.from({ length: qty }, () => { let r = Math.random() * total; return (list.find(x => (r -= x.chance) < 0) || list[list.length - 1]).item; });
     const start = state.inv.length, worth = wins.reduce((s, w) => s + w.p, 0);
     wins.forEach(w => state.inv.push([w.name, w.p])); save();
@@ -582,6 +647,8 @@ function openCase(ci) {
       btn.disabled = false; btn.textContent = label();
       crateHero.hidden = false; titleEl.hidden = false;
     };
+    if (state.anim) await crateOpen(ci);
+    crateHero.hidden = true; titleEl.hidden = true;
     if (!state.anim) return finish();
     stage.textContent = ""; sfx("tick");
     const strips = [];
@@ -596,11 +663,11 @@ function openCase(ci) {
     });
     setTimeout(() => {
       strips.forEach(({ view, strip }) => {
-        strip.style.transition = `transform ${dur()}ms cubic-bezier(.1,.7,.1,1)`;
+        strip.style.transition = `transform ${caseDur()}ms cubic-bezier(.1,.7,.1,1)`;
         strip.style.transform = `translateX(${-(30 * 96 + 48 - (view.clientWidth || 320) / 2 + rnd(-28, 28))}px)`;
       });
     }, 60);
-    setTimeout(finish, dur() + 300);
+    setTimeout(finish, caseDur() + 300);
   });
   el("h3", t("Предметы в кейсе", "Items in case"));
   const grid = el("div", "", out, "grid");
@@ -617,7 +684,7 @@ function candidates(mine, w) {
   const step = Math.max(1, Math.floor(list.length / 12));
   return list.filter((x, i) => i % step === 0).slice(0, 12);
 }
-const GAUGE = 2 * Math.PI * 82;
+const GAUGE = 2 * Math.PI * 88;
 const chanceWord = c => c <= 0 ? t("выберите предметы", "choose items") : c < 10 ? t("очень маленький шанс", "very low chance") : c < 30 ? t("маленький шанс", "low chance") : c < 65 ? t("средний шанс", "medium chance") : c < 85 ? t("большой шанс", "high chance") : t("очень большой шанс", "very high chance");
 const sumSel = () => up.sel.reduce((s, i) => s + (state.inv[i] ? state.inv[i][1] : 0), 0);
 function autoTarget() {
@@ -633,17 +700,16 @@ function gauge(parent, chance) {
   }).join("");
   const box = el("div", "", parent, "gauge");
   box.innerHTML = `<svg viewBox="0 0 240 240"><defs>
-<linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e5de17"/><stop offset="55%" stop-color="#f79b1e"/><stop offset="100%" stop-color="#ff4d2a"/></linearGradient>
+<linearGradient id="ga" gradientUnits="userSpaceOnUse" x1="120" y1="32" x2="120" y2="208"><stop offset="0%" stop-color="#ffe14d"/><stop offset="42%" stop-color="#f3d51c"/><stop offset="78%" stop-color="#f79b1e"/><stop offset="100%" stop-color="#ff3d1f"/></linearGradient>
 <radialGradient id="gbg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2a2d33"/><stop offset="100%" stop-color="#14161a"/></radialGradient>
 </defs>${ticks}
 <circle cx="120" cy="120" r="98" fill="#181b20" stroke="#2c313a" stroke-width="18"/>
 <circle cx="120" cy="120" r="82" fill="url(#gbg)" stroke="#23272e" stroke-width="4"/>
 <path d="M120 72l14 14h-8v14h-12V86h-8z" fill="#fff" opacity=".06"/>
-<circle cx="120" cy="120" r="88" fill="none" stroke="url(#ga)" stroke-width="14" stroke-dasharray="${arcLen} ${GAUGE}" transform="rotate(${180 - chance * 1.8} 120 120)"/>
+<circle cx="120" cy="120" r="88" fill="none" stroke="url(#ga)" stroke-width="14" stroke-dasharray="${arcLen} ${GAUGE}" transform="rotate(${90 - chance * 1.8} 120 120)"/>
 <text x="120" y="37" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">100%</text>
 <text x="37" y="122" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">50%</text>
 <text x="203" y="122" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">50%</text>
-<text x="120" y="216" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">0%</text>
 <g id="needle" style="transform-origin:120px 120px"><path d="M120 176l7 13h-4.5v28h-5v-28h-4.5z" fill="#ffd23f" stroke="#7a5a00" stroke-width="1"/></g>
 <text x="120" y="116" text-anchor="middle" fill="#9be52b" font-size="30" font-weight="900">${chance.toFixed(2)}%</text>
 <text x="120" y="138" text-anchor="middle" fill="#8ad84b" font-size="12" font-weight="600">${chanceWord(chance)}</text></svg>`;
@@ -771,12 +837,12 @@ $("inv").onclick = () => switchTab("inv");
 $("cases").onclick = () => switchTab("cases");
 $("upg").onclick = () => switchTab("upg");
 $("burger").onclick = () => {
-  if (!menu.hidden) return void (menu.hidden = true);
-  menu.textContent = ""; menu.hidden = false;
+  if (!menu.hidden) { menu.hidden = true; paintTabs(); return; }
+  menu.textContent = ""; menu.hidden = false; paintTabs();
   const item = (text, icon, click) => { const b = el("button", "", menu, "", click); el("span", text, b); el("span", icon, b); };
-  item(t("Профиль", "Profile"), "🎅", () => go(profile));
-  item(t("Настройки", "Settings"), "🧤", () => go(settings));
-  item(t("Открыть сайт", "Open website"), "🛷", () => { menu.hidden = true; external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), { try_browser: "chrome" }); });
+  item(t("Профиль", "Profile"), "🎅", () => openMenuPage(profile));
+  item(t("Настройки", "Settings"), "🧤", () => openMenuPage(settings));
+  item(t("Открыть сайт", "Open website"), "🛷", () => { menu.hidden = true; paintTabs(); external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), { try_browser: "chrome" }); });
 };
 q.oninput = () => { currentStack()[currentStack().length - 1].q = q.value; clearTimeout(typing); typing = setTimeout(draw, 150); };
 function merge(items) {
