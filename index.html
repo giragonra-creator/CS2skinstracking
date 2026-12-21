@@ -19,7 +19,7 @@ input,.wide{width:100%;margin-bottom:8px;text-align:left}
 .on{outline:2px solid #8fdcff}
 .buy{background:#ff9f1c;color:#111;font-weight:700;text-align:center!important}
 b{color:#3ddc97}small{opacity:.6}
-#menu{position:fixed;right:10px;bottom:100px;width:230px;background:#1b3558;border-radius:18px;padding:6px}
+#menu{position:fixed;right:10px;bottom:100px;width:230px;background:#1b3558;border-radius:18px;padding:6px;z-index:20}
 #menu button{width:100%;display:flex;justify-content:space-between;background:none}
 [hidden]{display:none!important}
 .ava{width:110px;height:110px;margin:8px auto;border-radius:50%;border:4px solid #3ddc97;display:flex;align-items:center;justify-content:center;font-size:44px;object-fit:cover}
@@ -29,30 +29,24 @@ b{color:#3ddc97}small{opacity:.6}
 .lock{opacity:.35}
 input,button{border:1px solid #2f5a8f}
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
-.case{position:relative;min-height:150px;justify-content:center}
-.badge{position:absolute;top:6px;right:6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:#ff5a4a}
+.case{position:relative;min-height:158px;justify-content:center;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22)}
+.case::before{content:"";position:absolute;inset:-30%;background:radial-gradient(circle at 25% 15%,rgba(255,255,255,.22),transparent 55%);pointer-events:none}
+.badge{position:absolute;top:6px;right:6px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;background:#ff5a4a;z-index:2}
 .badge.hit{background:#ff8a1f}
-.chip{background:#0007;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px}
+.chip{position:relative;z-index:2;background:#0008;padding:3px 10px;border-radius:12px;font-weight:700;font-size:13px}
 .gold{color:#ffd23f}
 .item{position:relative;background:#1b3558;border-radius:14px;padding:8px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
 .item img{width:100%;height:78px;object-fit:contain}
 .item b{color:#fff}
 .tag{position:absolute;top:6px;left:8px;font-size:11px;font-weight:700}
 .pct{position:absolute;top:6px;right:6px;background:#0a3d2a;color:#3ddc97;font-size:11px;padding:2px 6px;border-radius:8px}
-.arena{display:grid;grid-template-columns:1fr 124px 1fr;gap:6px;align-items:center;margin-bottom:8px}
 .slot{background:#0d1d38;border-radius:14px;min-height:130px;padding:6px;font-size:12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.slot img{height:44px;max-width:100%;object-fit:contain}
-.wallet{background:#1b3558;border-radius:12px;padding:10px;margin-bottom:8px;font-weight:700}
-.big{font-size:46px}
-.view{position:relative;overflow:hidden;background:#142c4d;border-radius:14px;height:130px;margin:8px 0}
+.wallet{background:#1b3558;border-radius:12px;padding:10px;margin-bottom:8px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.view{position:relative;overflow:hidden;background:linear-gradient(180deg,#0f223f,#18345e);border:1px solid #35639c;border-radius:14px;height:112px;margin:6px 0}
 .strip{display:flex;height:100%}
-.strip>div{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center}
-.strip img{width:84px;height:62px;object-fit:contain}
-.mark{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#ff9f1c;transform:translateX(-50%)}
-.ring{position:relative;width:124px;height:124px;margin:0 auto;border-radius:50%;background:#2a4668}
-.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;color:#fff;font-size:20px}
-.ring::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#0d1d38}
-.needle{position:absolute;left:50%;top:0;width:4px;height:50%;margin-left:-2px;background:#fff;transform-origin:bottom center;z-index:2;border-radius:2px}
+.strip>div{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center;border-right:1px solid rgba(255,255,255,.06)}
+.strip img{width:80px;height:54px;object-fit:contain}
+.mark{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#ffd23f;box-shadow:0 0 10px #ffd23f;transform:translateX(-50%);z-index:2}
 button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);filter:brightness(1.3)}
 .noanim button{transition:none}.noanim button:active{transform:none;filter:none}
 .nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10}
@@ -68,19 +62,18 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 .noanim .bulb{animation:none}
 @keyframes tw{50%{opacity:.35}}
 #q{padding-left:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%239fc9f5%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M1.8 12C4 8 7.7 6 12 6s8 2 10.2 6c-2.2 4-5.9 6-10.2 6S4 16 1.8 12z%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223.6%22/%3E%3Cpath d=%22M9.4 14.6 6.4 18%22/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center;background-size:20px}
-.crateimg{width:100%;height:92px}
+.crateimg{position:relative;z-index:2;width:100%;height:92px}
 .crateimg svg{width:100%;height:100%}
 .hero-crate{height:130px;margin:6px 0}
-.wallet{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .claim{padding:8px 12px;background:#2e8b57;font-weight:700}
-.gauge{position:relative;width:236px;margin:4px auto 0}
+.gauge{position:relative;width:270px;margin:4px auto 0}
 .gauge svg{display:block;width:100%}
 .slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
-.fast{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;padding:0;margin:0;border-radius:12px;color:#a9c4e6}
+.fast{display:flex;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:46px;padding:0;margin:0;border-radius:12px;color:#b8c2cc;background:#202328;border:1px solid #323740}
 .fast.on{background:#c9a800;color:#111}
 .abs-l{position:absolute;left:0;bottom:0;z-index:2}
 .abs-r{position:absolute;right:0;bottom:0;z-index:2}
-.gwrap{position:relative;width:100%;max-width:340px;margin:0 auto}
+.gwrap{position:relative;width:100%;max-width:360px;margin:0 auto;padding-bottom:8px}
 .row2{display:flex;gap:8px;margin:8px 0}
 .row2 .buy{flex:1;margin:0}
 .sell{width:100%;padding:6px;font-size:12px;margin-top:4px}
@@ -88,6 +81,11 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 .upbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:10px 0;padding:15px;border-radius:14px;border:0;background:linear-gradient(#f3d11c,#b99700);color:#1a1a1a;font-size:18px;font-weight:800;box-shadow:inset 0 1px 0 #fff6,0 4px 14px #0007}
 .upbtn:disabled{opacity:.45}
 .upbtn svg{width:22px;height:22px}
+.drop-overlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(7,12,22,.92);backdrop-filter:blur(8px);padding:20px;text-align:center}
+.drop-overlay img{width:240px;height:165px;object-fit:contain;animation:shake .35s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:rotate(0deg) scale(1)}25%{transform:rotate(-5deg) scale(1.04)}75%{transform:rotate(5deg) scale(1.04)}}
+.confetti{position:fixed;top:-14px;width:10px;height:16px;border-radius:2px;pointer-events:none;z-index:60;animation:fall var(--d,2.4s) linear forwards}
+@keyframes fall{to{transform:translate3d(var(--x,0px),105vh,0) rotate(720deg);opacity:0}}
 </style>
 </head>
 <body style="padding-bottom:110px">
@@ -96,32 +94,24 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 <div id="menu" hidden></div>
 <div class="nav"><div class="garland" id="garland"><div class="bar"><i class="drop" id="drop"></i><button id="home"></button><button id="cases"></button><button id="upg"></button><button id="inv"></button><button id="help"></button><button id="burger"></button></div></div></div>
 <script>
-const API = "https://wandering-grass-39c4.giragonra.workers.dev/"; // адрес вашего Cloudflare Worker, например https://skin-api.ИМЯ.workers.dev
+const API = "https://wandering-grass-39c4.giragonra.workers.dev";
 const DONATE = "https://www.donationalerts.com/r/skintracking";
 const NAMES = {lisskins:"LIS-SKINS", whitemarket:"White.market", waxpeer:"Waxpeer", marketcsgo:"Market.CSGO", skinport:"Skinport", steam:"Steam ≈"};
-// адрес скина, если в прайс-листе нет прямой ссылки
 const URLS = {
   lisskins:"https://lis-skins.com", whitemarket:"https://white.market/item?appId=730&nameHash={name}",
   waxpeer:"https://waxpeer.com/r/shopitem", marketcsgo:"https://market.csgo.com/en/?search={name}",
   skinport:"https://skinport.com/market?search={name}", steam:"https://steamcommunity.com/market/listings/730/{name}"
 };
 const REFS = {lisskins:"rf=1730800", whitemarket:"ref=093f488d85797761"};
-const EXTRA = {
-  "CS.MONEY":"https://cs.money/market/buy/?search={name}",
-  "DMarket":"https://dmarket.com/ingame-items/item-list/csgo-skins?title={name}",
-  "CSFloat":"https://csfloat.com/search?market_hash_name={name}"
-};
 const WEARS = [["Factory New","Прямо с завода",0,.07],["Minimal Wear","Немного поношенное",.07,.15],["Field-Tested","После полевых",.15,.38],["Well-Worn","Поношенное",.38,.45],["Battle-Scarred","Закалённое в боях",.45,1]];
 const ALIASES = {"авп":"awp","калаш":"ak-47","ак":"ak-47","эмка":"m4","дигл":"desert eagle","юсп":"usp-s","глок":"glock-18"};
-// трофеи: от, до (в рублях), очки опыта
 const TROPHIES = [[100,500,10,"🥉"],[500,1000,25,"🥈"],[1000,3000,50,"🥇"],[3000,8000,100,"🎖️"],[8000,15000,200,"🏅"],[15000,30000,350,"🏆"],[30000,50000,500,"💠"],[50000,100000,700,"💎"],[100000,1000001,1000,"👑"]];
 const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const $ = id => document.getElementById(id), q = $("q"), out = $("out"), menu = $("menu");
 const user = tg?.initDataUnsafe?.user || {};
 const cloud = tg?.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
-let data, state = {since: new Date().toISOString(), buys: [], alerts: [], fast: false, vmoney: 500, vlast: Date.now(), inv: [], muted: false, anim: true, lang: ""}, canSave = true;
-let pending, online = false, webKey = "", loaded = false;
-let stack = [], searchUsed = false, typing;
+let data, state = {since: new Date().toISOString(), buys: [], alerts: [], fast: false, vmoney: 500, vlast: Date.now(), inv: [], muted: false, anim: true, sound: true, lang: ""}, canSave = true;
+let pending, online = false, webKey = "", typing;
 const groups = new Map(), bases = new Map();
 
 const lang = () => state.lang || ((user.language_code || navigator.language || "en").startsWith("ru") ? "ru" : "en");
@@ -162,13 +152,12 @@ const ICONS = {
   help: ic('<g transform="translate(7 1.5) scale(.42)"><path stroke-width="4.8" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></g><path d="M2.5 14.5h4l3.2 1.6h5.3a1.4 1.4 0 0 0 0-2.8h-3"/><path d="M15 15.4l4.3-1.8a1.6 1.6 0 0 1 1.4 2.8L15.4 20H9L6.2 18.6H2.5"/>', '#ff6b8b'),
   shuffle: ic('<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/>'),
   bolt: ic('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
-  inv: ic('<path d="M5 3c8.5 0 14 5.5 13.5 13-2.2-3.2-5.8-5-9-5.2C9.6 7.5 8 5.3 5 3z"/><circle cx="17.5" cy="18.5" r="3"/>', '#69e08f'),
+  inv: ic('<path d="M19.5 4.5c-2.5 1.8-6.4 4.8-11.2 9.4-1.8 1.7-2.6 2.9-2.8 4.1 1.4-.3 3-.8 4.8-1.9 4.5-2.7 7.6-6.9 9.2-11.6z" fill="#69e08f" fill-opacity=".22"/><path d="M19.5 4.5c-1.6 4.7-4.7 8.9-9.2 11.6-2.3 1.4-4.4 2-6.1 2.2-.3-1.6.4-3.3 2.5-5.3C11.7 8.3 16 5.6 19.5 4.5z"/><circle cx="6.2" cy="18.3" r="2.6"/><path d="M8.4 16.5l2.4 1.4"/>', '#69e08f'),
   sound: ic('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', '#ffd23f'),
   mute: ic('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9l5 6M21 9l-5 6"/>', '#8fa6c7'),
   up: ic('<path stroke-width="3" d="M5 12l7-6 7 6"/><path stroke-width="3" d="M5 19l7-6 7 6"/>'),
   menu: ic('<path d="M4 7h16M4 12h16M4 17h16"/>')
 };
-// innerHTML тут безопасен: в него попадают только значки и подписи из кода
 const tab = (id, icon, label) => { $(id).innerHTML = icon + "<span>" + label + "</span>"; };
 function placeDrop() {
   const on = ["home", "cases", "upg", "inv", "help"].map($).find(b => b.className === "on"), drop = $("drop");
@@ -184,8 +173,21 @@ function lights() {
     g.append(d);
   }
 }
+
+// Отдельный стек для каждой вкладки, чтобы состояние сохранялось при переключении
+const TAB_ROOTS = { home, cases, upg: upgrader, inv: inventoryPage, help: support };
+let activeTab = "home";
+const stacks = {
+  home: [{ f: home, q: "" }],
+  cases: [{ f: cases, q: "" }],
+  upg: [{ f: upgrader, q: "" }],
+  inv: [{ f: inventoryPage, q: "" }],
+  help: [{ f: support, q: "" }]
+};
+const currentStack = () => stacks[activeTab];
+
 function draw() {
-  const s = stack[stack.length - 1];
+  const st = currentStack(), s = st[st.length - 1];
   out.textContent = ""; menu.hidden = true; searchUsed = false;
   if (q.value !== s.q) q.value = s.q;
   document.body.classList.toggle("noanim", !state.anim);
@@ -194,14 +196,14 @@ function draw() {
   tab("upg", CHEV.replace('width="15" height="15"', 'width="21" height="21"'), t("Апгрейдер", "Upgrader"));
   tab("inv", ICONS.inv, t("Инвентарь", "Inventory"));
   tab("help", ICONS.help, t("Поддержать автора", "Support"));
-  for (const [id, f] of [["home", home], ["cases", cases], ["upg", upgrader], ["inv", inventoryPage], ["help", support]]) $(id).className = stack[0].f === f ? "on" : "";
-  if (stack.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { stack.pop(); draw(); });
+  for (const id of Object.keys(TAB_ROOTS)) $(id).className = activeTab === id ? "on" : "";
+  if (st.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { st.pop(); draw(); });
   s.f();
   q.hidden = !searchUsed;
   placeDrop();
 }
-const go = f => { stack.push({f, q: ""}); draw(); scrollTo(0, 0); };
-const root = f => { stack = []; go(f); };
+const go = f => { currentStack().push({ f, q: "" }); draw(); scrollTo(0, 0); };
+const switchTab = id => { activeTab = id; draw(); scrollTo(0, 0); };
 function words() {
   searchUsed = true; q.hidden = false;
   q.placeholder = t("Напишите название скина", "Type a skin name");
@@ -261,7 +263,7 @@ function home() {
   }));
   el("h3", "🔥 " + (data.real ? t("Часто покупают", "Best sellers") : t("Популярные", "Popular")));
   cards(data.top.map(split));
-  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v12");
+  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v13");
 }
 function open_(key, name, link) {
   let url = (link || URLS[key]).replace("{name}", encodeURIComponent(name));
@@ -275,7 +277,7 @@ function skin(group, wear) {
   const wears = groups.get(group), m = info(group);
   if (!wears[wear]) wear = WEARS.map(w => w[0]).find(w => wears[w]) ?? Object.keys(wears)[0];
   const [offers, links, name] = wears[wear], w = WEARS.find(x => x[0] === wear);
-  const swap = (g, x) => { stack[stack.length - 1].f = () => skin(g, x); draw(); };
+  const swap = (g, x) => { const st = currentStack(); st[st.length - 1].f = () => skin(g, x); draw(); };
   picture(m.i, out, "hero");
   el("h3", title(group));
   el("small", disp(name));
@@ -307,7 +309,7 @@ function skin(group, wear) {
         state.buys = state.buys.sort((a, b) => b[1] - a[1]).slice(0, 40);
         save(); mark.disabled = true; mark.textContent = t("Добавлено в профиль", "Added to profile");
       });
-      buy.scrollIntoView({behavior: "smooth", block: "end"});
+      buy.scrollIntoView({ behavior: "smooth", block: "end" });
     });
   });
   el("h4", t("Уведомить о цене", "Price alert"));
@@ -353,15 +355,15 @@ function settings() {
   const toggle = (label, on, flip) => el("button", label + ": " + (on ? t("вкл", "on") : t("выкл", "off")), out, "wide", () => { flip(); save(); draw(); });
   toggle(t("🔔 Уведомления", "🔔 Notifications"), !state.muted, () => state.muted = !state.muted);
   toggle(t("✨ Анимации", "✨ Animations"), state.anim, () => state.anim = !state.anim);
+  toggle(t("🔊 Звук", "🔊 Sound"), state.sound !== false, () => state.sound = state.sound === false);
   el("button", t("🌐 Язык: Русский", "🌐 Language: English"), out, "wide", () => { state.lang = t("en", "ru"); save(); draw(); });
 }
 function support() {
   el("h3", t("Поддержать автора", "Support the author"));
   el("button", "❤️ DonationAlerts", out, "wide buy", () => external(DONATE));
 }
-// ===== Игра: виртуальные деньги, кейсы, апгрейдер =====
+
 const CHEV = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M4 10l8-6 8 6"/><path d="M4 16l8-6 8 6" opacity=".75"/><path d="M4 22l8-6 8 6" opacity=".5"/></svg>';
-// название, англ. название, цена, метка, оттенок, рисунок на ящике
 const CASES = [["Иней","Frost",50,"",200,0],["Рассвет","Dawn",100,"",28,1],["Лагуна","Lagoon",150,"",175,2],["Золотая жила","Gold Vein",250,"",45,3],
   ["Неон","Neon",400,"hit",285,4],["Вулкан","Volcano",600,"",8,5],["Джунгли","Jungle",900,"",125,6],["Корсары","Corsairs",1300,"",335,7],
   ["Океан","Ocean",1800,"new",215,8],["Караван","Caravan",2500,"hit",36,9],["Аврора","Aurora",3500,"",262,10],["Страж","Guardian",5000,"new",355,11],
@@ -387,21 +389,21 @@ const EMBLEMS = ['<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
   '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   '<path d="M7 8a4 4 0 1 0 0 8c4 0 6-8 10-8a4 4 0 1 1 0 8c-4 0-6-8-10-8z"/>',
   '<path d="M12 3l8 9-8 9-8-9zM12 8l3.5 4-3.5 4-3.5-4z"/>'];
-function crate(i) {  // объёмный ящик: видны верх и две стороны, свет слева сверху
+function crate(i) {
   const hue = CASES[i][4], hsl = (s, l) => `hsl(${hue} ${s}% ${l}%)`;
   const L = (u, y) => [24 + 36 * u, 32 + 18 * u + y], R = (v, y) => [60 + 36 * v, 50 - 18 * v + y], T = u => [60 + 36 * u, 14 + 18 * u];
   const pts = a => a.map(p => p.map(n => +n.toFixed(1)).join(",")).join(" ");
   const strap = (u0, u1) => `<polygon points="${pts([L(u0, 0), L(u1, 0), L(u1, 36), L(u0, 36)])}" fill="#0b1424" opacity=".5"/><polygon points="${pts([L(u0, 0), L(u1, 0), T(u1), T(u0)])}" fill="#0b1424" opacity=".35"/>`;
   const strapR = (v0, v1) => `<polygon points="${pts([R(v0, 0), R(v1, 0), R(v1, 36), R(v0, 36)])}" fill="#0b1424" opacity=".55"/>`;
-  return `<svg viewBox="0 0 120 100"><defs><radialGradient id="cr${i}"><stop offset="0" stop-color="${hsl(80, 60)}" stop-opacity=".55"/><stop offset="1" stop-color="${hsl(80, 60)}" stop-opacity="0"/></radialGradient>
-<linearGradient id="cl${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hsl(62, 52)}"/><stop offset="1" stop-color="${hsl(60, 34)}"/></linearGradient>
-<linearGradient id="cs${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hsl(64, 32)}"/><stop offset="1" stop-color="${hsl(64, 18)}"/></linearGradient>
-<linearGradient id="ct${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hsl(75, 76)}"/><stop offset="1" stop-color="${hsl(70, 60)}"/></linearGradient></defs>
-<circle cx="60" cy="52" r="50" fill="url(#cr${i})"/><ellipse cx="64" cy="90" rx="44" ry="8" fill="#0009"/>
+  return `<svg viewBox="0 0 120 100"><defs><radialGradient id="cr${i}"><stop offset="0" stop-color="${hsl(90, 72)}" stop-opacity=".75"/><stop offset="1" stop-color="${hsl(80, 60)}" stop-opacity="0"/></radialGradient>
+<linearGradient id="cl${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hsl(72, 68)}"/><stop offset="1" stop-color="${hsl(60, 42)}"/></linearGradient>
+<linearGradient id="cs${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hsl(68, 46)}"/><stop offset="1" stop-color="${hsl(64, 24)}"/></linearGradient>
+<linearGradient id="ct${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hsl(85, 86)}"/><stop offset="1" stop-color="${hsl(70, 68)}"/></linearGradient></defs>
+<circle cx="60" cy="52" r="52" fill="url(#cr${i})"/><ellipse cx="64" cy="90" rx="44" ry="8" fill="#0009"/>
 <polygon points="${pts([L(0, 0), L(1, 0), L(1, 36), L(0, 36)])}" fill="url(#cl${i})"/>
 <polygon points="${pts([R(0, 0), R(1, 0), R(1, 36), R(0, 36)])}" fill="url(#cs${i})"/>
 <polygon points="${pts([T(0), [96, 32], [60, 50], [24, 32]])}" fill="url(#ct${i})"/>
-<polygon points="${pts([L(0, 0), L(1, 0), L(1, 12), L(0, 12)])}" fill="#fff" opacity=".13"/><polygon points="${pts([R(0, 0), R(1, 0), R(1, 12), R(0, 12)])}" fill="#fff" opacity=".07"/>
+<polygon points="${pts([L(0, 0), L(1, 0), L(1, 12), L(0, 12)])}" fill="#fff" opacity=".18"/><polygon points="${pts([R(0, 0), R(1, 0), R(1, 12), R(0, 12)])}" fill="#fff" opacity=".09"/>
 ${strap(.12, .26)}${strap(.74, .88)}${strapR(.12, .26)}${strapR(.74, .88)}
 <path d="M${L(0, 12)}L${L(1, 12)}L${R(1, 12)}" fill="none" stroke="#0b1424" stroke-opacity=".45" stroke-width="1"/>
 <polygon points="${pts([L(.22, 8), L(.78, 8), L(.78, 30), L(.22, 30)])}" fill="#0b1424" opacity=".55"/>
@@ -409,11 +411,11 @@ ${strap(.12, .26)}${strap(.74, .88)}${strapR(.12, .26)}${strapR(.74, .88)}
 <polygon points="${pts([R(.42, 6), R(.58, 6), R(.58, 20), R(.42, 20)])}" fill="#f4c542" stroke="#7a5a00" stroke-width=".7"/>
 <path d="M24 32L60 14 96 32M60 50V86M24 32V68" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/></svg>`;
 }
-const TIERS = [[.58, .1, .5, 5], [.27, .5, 1.2, 4], [.11, 1.2, 3, 3], [.037, 3, 8, 2], [.003, 8, 25, 1]];  // шанс, цена приза от и до (в ценах кейса), сколько предметов
+const TIERS = [[.58, .1, .5, 5], [.27, .5, 1.2, 4], [.11, 1.2, 3, 3], [.037, 3, 8, 2], [.003, 8, 25, 1]];
 const WEAR_SHORT = {"Factory New": "FN", "Minimal Wear": "MW", "Field-Tested": "FT", "Well-Worn": "WW", "Battle-Scarred": "BS"};
 const UP_BUTTONS = [["x2", 50], ["x5", 20], ["x10", 10], ["30%", 30], ["50%", 50], ["75%", 75]];
 const MAX_INV = 40, fmt = n => Math.round(n).toLocaleString("ru") + " ₽";
-let pool = [], poolSize = -1, up = {sel: [], pct: 0, target: null};
+let pool = [], poolSize = -1, up = { sel: [], pct: 0, target: null };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
 function buildPool() {
@@ -423,7 +425,7 @@ function buildPool() {
     if (!info(group).i) continue;
     for (const [offers, , name] of Object.values(wears)) {
       const p = Math.round(cheapest(offers) * rate());
-      if (p >= 5) pool.push({name, p, g: group});
+      if (p >= 5) pool.push({ name, p, g: group });
     }
   }
   pool.sort((a, b) => a.p - b.p);
@@ -433,22 +435,22 @@ function pickIn(lo, hi, rng) {
   const a = lb(lo), c = lb(hi + 1);
   return pool[c > a ? a + Math.floor(rng() * (c - a)) : Math.min(a, pool.length - 1)];
 }
-function caseDrops(ci) {  // постоянный список призов кейса: показан в «Предметах в кейсе» и им же определяется выпадение
+function caseDrops(ci) {
   const cost = CASES[ci][2], rng = mulberry(ci * 7919 + 13), list = [];
   if (!pool.length) return list;
   TIERS.forEach(([chance, lo, hi, count]) => {
     let added = 0;
     for (let tries = 0; added < count && tries < 40; tries++) {
       const item = pickIn(cost * lo, cost * hi, rng);
-      if (!list.some(x => x.item.name === item.name)) { list.push({item, chance: chance / count}); added++; }
+      if (!list.some(x => x.item.name === item.name)) { list.push({ item, chance: chance / count }); added++; }
     }
   });
   return list;
 }
 const balance = () => state.vmoney;
-const owed = () => Date.now() - state.vlast >= 60000 ? 150 : 0;  // за минуту положено 150, больше не копится
+const owed = () => Date.now() - state.vlast >= 60000 ? 150 : 0;
 function claim() { if (owed()) { state.vmoney += 150; state.vlast = Date.now(); save(); } }
-function change(amount) { state.vmoney += amount; save(); }
+function change(amount) { state.vmoney = Math.max(0, state.vmoney + amount); save(); }
 function wallet() {
   const box = el("div", "", out, "wallet"), side = el("div", "", box), text = el("div", "", side), note = el("small", "", side);
   const btn = el("button", "", box, "claim", () => { claim(); show(); });
@@ -460,7 +462,7 @@ function wallet() {
   show();
   const id = setInterval(() => box.isConnected ? show() : clearInterval(id), 1000);
 }
-const dur = () => state.fast ? 900 : 4000;
+const dur = () => state.fast ? 850 : 3800;
 function fastBtn(parent, cls = "") {
   const b = el("button", "", parent, "fast " + cls + (state.fast ? " on" : ""), () => { state.fast = !state.fast; save(); draw(); });
   b.innerHTML = ICONS.bolt;
@@ -471,18 +473,42 @@ function soundBtn(parent, cls = "") {
   b.innerHTML = on ? ICONS.sound : ICONS.mute;
 }
 let audio;
-function sfx(kind) {  // короткие звуки без файлов
+function sfx(kind) {
   if (state.sound === false) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const notes = {win: [660, 880, 1100], lose: [300, 200], open: [520, 700], tick: [900]}[kind], now = audio.currentTime;
+    const notes = { win: [660, 880, 1100, 1320], lose: [300, 200], open: [520, 700], tick: [900] }[kind], now = audio.currentTime;
     notes.forEach((f, i) => {
       const o = audio.createOscillator(), g = audio.createGain();
       o.type = "triangle"; o.frequency.value = f;
-      g.gain.setValueAtTime(.08, now + i * .12); g.gain.exponentialRampToValueAtTime(.0001, now + i * .12 + .2);
-      o.connect(g); g.connect(audio.destination); o.start(now + i * .12); o.stop(now + i * .12 + .22);
+      g.gain.setValueAtTime(.08, now + i * .11); g.gain.exponentialRampToValueAtTime(.0001, now + i * .11 + .2);
+      o.connect(g); g.connect(audio.destination); o.start(now + i * .11); o.stop(now + i * .11 + .22);
     });
   } catch (e) {}
+}
+function launchConfetti(count = 46) {
+  if (!state.anim) return;
+  const colors = ["#ffd23f", "#ff4d4d", "#3ddc97", "#4dd2ff", "#ff77e9"];
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement("i");
+    p.className = "confetti";
+    p.style.left = rnd(0, 100) + "vw";
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty("--x", rnd(-120, 120) + "px");
+    p.style.setProperty("--d", rnd(1.6, 3.1) + "s");
+    document.body.append(p);
+    setTimeout(() => p.remove(), 3200);
+  }
+}
+function showUpgradeDrop(item) {
+  launchConfetti(54);
+  const ov = document.createElement("div");
+  ov.className = "drop-overlay";
+  picture(info(item.g).i, ov);
+  el("h2", disp(item.name), ov);
+  el("b", fmt(item.p), ov);
+  document.body.append(ov);
+  setTimeout(() => ov.remove(), 3000);
 }
 function itemCard(parent, item, pct, click, cls = "") {
   const [g, wear] = split(item.name), [weapon, ...rest] = title(g).split(" | ");
@@ -501,22 +527,13 @@ function prize(stage, item) {
   el("h3", disp(item.name), box);
   el("b", fmt(item.p), box);
 }
-function inventory() {
-  el("h4", `${t("Инвентарь", "Inventory")} ${state.inv.length}/${MAX_INV}`);
-  if (!state.inv.length) el("small", t("Пока пусто: откройте кейс.", "Empty: open a case."));
-  state.inv.forEach(([name, price], i) => {
-    const r = el("div", "", out, "row");
-    el("span", disp(name), r);
-    el("button", t("Продать ", "Sell ") + fmt(price), r, "", () => { state.inv.splice(i, 1); change(price); draw(); });
-  });
-}
 function cases() {
   wallet(); buildPool();
   el("h3", t("Кейсы", "Cases"));
   const grid = el("div", "", out, "grid");
   CASES.forEach(([ru, en, cost, badge, hue], i) => {
     const b = el("button", "", grid, "case", () => go(() => openCase(i)));
-    b.style.background = `linear-gradient(160deg,hsl(${hue} 45% 28%),hsl(${hue} 50% 11%))`;
+    b.style.background = `radial-gradient(circle at 50% 25%,hsl(${hue} 90% 42%),hsl(${(hue + 38) % 360} 75% 18%) 68%,hsl(${hue} 65% 9%))`;
     if (badge) el("span", badge === "hit" ? t("🔥 ХИТ", "🔥 HOT") : t("НОВЫЙ", "NEW"), b, "badge " + badge);
     el("div", "", b, "crateimg").innerHTML = crate(i);
     el("span", t(ru, en), b, "chip"); el("span", fmt(cost), b, "chip gold");
@@ -528,15 +545,16 @@ function inventoryPage() {
   if (!state.inv.length) return void el("small", t("Ваш инвентарь пуст", "Your inventory is empty"));
   el("button", t("Продать всё за ", "Sell all for ") + fmt(total), out, "wide buy", () => { state.inv = []; change(total); draw(); });
   const grid = el("div", "", out, "grid");
-  state.inv.forEach(([name, p], i) => el("button", t("Продать", "Sell"), itemCard(grid, {name, p, g: split(name)[0]}, null), "sell", () => { state.inv.splice(i, 1); change(p); draw(); }));
+  state.inv.forEach(([name, p], i) => el("button", t("Продать", "Sell"), itemCard(grid, { name, p, g: split(name)[0] }, null), "sell", () => { state.inv.splice(i, 1); change(p); draw(); }));
 }
 function openCase(ci) {
   const [ru, en, cost] = CASES[ci];
   wallet(); buildPool();
   const list = caseDrops(ci), total = list.reduce((s, x) => s + x.chance, 0), QTY = [1, 2, 3, 5, 10];
   let qty = 1;
-  el("div", "", out, "crateimg hero-crate").innerHTML = crate(ci);
-  el("h3", t(ru, en), out, "center");
+  const crateHero = el("div", "", out, "crateimg hero-crate");
+  crateHero.innerHTML = crate(ci);
+  const titleEl = el("h3", t(ru, en), out, "center");
   const stage = el("div", "", out), qrow = el("div", "", out, "tabs"), act = el("div", "", out, "row2");
   const label = () => t("Открыть ", "Open ") + (qty > 1 ? "×" + qty + " " : "") + t("за ", "for ") + fmt(cost * qty);
   const qb = QTY.map(n => el("button", "×" + n, qrow, n === qty ? "on" : "", () => { qty = n; qb.forEach((b, j) => { b.className = QTY[j] === n ? "on" : ""; }); btn.textContent = label(); }));
@@ -546,7 +564,8 @@ function openCase(ci) {
     if (state.inv.length + qty > MAX_INV) return void (btn.textContent = t("Мало места в инвентаре", "Not enough inventory space"));
     if (!list.length) return;
     btn.disabled = true; change(-cost * qty);
-    const wins = Array.from({length: qty}, () => { let r = Math.random() * total; return (list.find(x => (r -= x.chance) < 0) || list[list.length - 1]).item; });
+    crateHero.hidden = true; titleEl.hidden = true;
+    const wins = Array.from({ length: qty }, () => { let r = Math.random() * total; return (list.find(x => (r -= x.chance) < 0) || list[list.length - 1]).item; });
     const start = state.inv.length, worth = wins.reduce((s, w) => s + w.p, 0);
     wins.forEach(w => state.inv.push([w.name, w.p])); save();
     const finish = () => {
@@ -554,30 +573,38 @@ function openCase(ci) {
       if (qty === 1) prize(stage, wins[0]);
       else { const g = el("div", "", stage, "grid"); wins.forEach(w => itemCard(g, w, null)); }
       el("button", t("Продать ", "Sell ") + (qty > 1 ? t("все ", "all ") : "") + t("за ", "for ") + fmt(worth), stage, "wide", () => {
-        if (state.inv[start] && state.inv[start][0] === wins[0].name) { state.inv.splice(start, qty); change(worth); }
+        if (state.inv.slice(start, start + qty).length === qty && state.inv[start][0] === wins[0].name) {
+          state.inv.splice(start, qty); change(worth);
+        }
         draw();
       });
       btn.disabled = false; btn.textContent = label();
+      crateHero.hidden = false; titleEl.hidden = false;
     };
     if (!state.anim) return finish();
     stage.textContent = ""; sfx("tick");
-    if (qty > 1) { el("div", t("Открываем…", "Opening…"), stage, "center"); return void setTimeout(finish, dur() * .6 + 300); }
-    const win = wins[0], view = el("div", "", stage, "view"), strip = el("div", "", view, "strip");
-    el("div", "", view, "mark");
-    for (let i = 0; i < 40; i++) {
-      const item = i === 33 ? win : list[Math.floor(Math.random() * list.length)].item, card = el("div", "", strip);
-      picture(info(item.g).i, card); el("span", fmt(item.p), card);
-    }
+    const strips = [];
+    wins.forEach(win => {
+      const view = el("div", "", stage, "view"), strip = el("div", "", view, "strip");
+      el("div", "", view, "mark");
+      for (let i = 0; i < 36; i++) {
+        const item = i === 30 ? win : list[Math.floor(Math.random() * list.length)].item, card = el("div", "", strip);
+        picture(info(item.g).i, card); el("span", fmt(item.p), card);
+      }
+      strips.push({ view, strip });
+    });
     setTimeout(() => {
-      strip.style.transition = `transform ${dur()}ms cubic-bezier(.1,.7,.1,1)`;
-      strip.style.transform = `translateX(${-(33 * 96 + 48 - (view.clientWidth || 320) / 2 + rnd(-30, 30))}px)`;
+      strips.forEach(({ view, strip }) => {
+        strip.style.transition = `transform ${dur()}ms cubic-bezier(.1,.7,.1,1)`;
+        strip.style.transform = `translateX(${-(30 * 96 + 48 - (view.clientWidth || 320) / 2 + rnd(-28, 28))}px)`;
+      });
     }, 60);
     setTimeout(finish, dur() + 300);
   });
   el("h3", t("Предметы в кейсе", "Items in case"));
   const grid = el("div", "", out, "grid");
   if (!list.length) el("small", t("Цены ещё загружаются…", "Prices are still loading…"));
-  list.slice().sort((a, b) => b.item.p - a.item.p).forEach(({item, chance}) => itemCard(grid, item, chance / total * 100));
+  list.slice().sort((a, b) => b.item.p - a.item.p).forEach(({ item, chance }) => itemCard(grid, item, chance / total * 100));
 }
 function candidates(mine, w) {
   if (!mine) return [];
@@ -589,24 +616,36 @@ function candidates(mine, w) {
   const step = Math.max(1, Math.floor(list.length / 12));
   return list.filter((x, i) => i % step === 0).slice(0, 12);
 }
-const GAUGE = 2 * Math.PI * 80;
+const GAUGE = 2 * Math.PI * 82;
 const chanceWord = c => c <= 0 ? t("выберите предметы", "choose items") : c < 10 ? t("очень маленький шанс", "very low chance") : c < 30 ? t("маленький шанс", "low chance") : c < 65 ? t("средний шанс", "medium chance") : c < 85 ? t("большой шанс", "high chance") : t("очень большой шанс", "very high chance");
 const sumSel = () => up.sel.reduce((s, i) => s + (state.inv[i] ? state.inv[i][1] : 0), 0);
-function autoTarget() {  // сразу подставляем случайную цель для выбранного шанса, её можно поменять из списка
+function autoTarget() {
   up.pct = up.pct || 50;
   const list = candidates(sumSel(), []);
   up.target = list.length ? list[Math.floor(Math.random() * list.length)] : null;
 }
 function gauge(parent, chance) {
-  const L = chance / 100 * GAUGE;
-  const ticks = Array.from({length: 36}, (_, i) => `<line x1="100" y1="3" x2="100" y2="8" transform="rotate(${i * 10} 100 100)" stroke="#2f4b73" stroke-width="2"/>`).join("");
+  const arcLen = Math.min(100, chance) / 100 * GAUGE;
+  const ticks = Array.from({ length: 60 }, (_, i) => {
+    const major = i % 5 === 0;
+    return `<line x1="120" y1="${major ? 8 : 13}" x2="120" y2="21" transform="rotate(${i * 6} 120 120)" stroke="#485363" stroke-width="${major ? 2 : 1}"/>`;
+  }).join("");
   const box = el("div", "", parent, "gauge");
-  box.innerHTML = `<svg viewBox="0 0 200 200"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient></defs>${ticks}
-<circle cx="100" cy="100" r="80" fill="#0d1d38" stroke="#1d3556" stroke-width="16"/>
-<circle cx="100" cy="100" r="80" fill="none" stroke="url(#ga)" stroke-width="16" stroke-dasharray="${L} ${GAUGE - L}" transform="rotate(${90 - chance * 1.8} 100 100)"/>
-<g id="needle" style="transform-origin:100px 100px"><path d="M100 150l6 11h-3.7v29h-4.6v-29h-3.7z" fill="#ffd23f" stroke="#7a5a00" stroke-width="1"/></g>
-<text x="100" y="98" text-anchor="middle" fill="#9be52b" font-size="26" font-weight="800">${chance.toFixed(2)}%</text>
-<text x="100" y="116" text-anchor="middle" fill="#9fb8d8" font-size="10">${chanceWord(chance)}</text></svg>`;
+  box.innerHTML = `<svg viewBox="0 0 240 240"><defs>
+<linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e5de17"/><stop offset="55%" stop-color="#f79b1e"/><stop offset="100%" stop-color="#ff4d2a"/></linearGradient>
+<radialGradient id="gbg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2a2d33"/><stop offset="100%" stop-color="#14161a"/></radialGradient>
+</defs>${ticks}
+<circle cx="120" cy="120" r="98" fill="#181b20" stroke="#2c313a" stroke-width="18"/>
+<circle cx="120" cy="120" r="82" fill="url(#gbg)" stroke="#23272e" stroke-width="4"/>
+<path d="M120 72l14 14h-8v14h-12V86h-8z" fill="#fff" opacity=".06"/>
+<circle cx="120" cy="120" r="88" fill="none" stroke="url(#ga)" stroke-width="14" stroke-dasharray="${arcLen} ${GAUGE}" transform="rotate(${180 - chance * 1.8} 120 120)"/>
+<text x="120" y="37" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">100%</text>
+<text x="37" y="122" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">50%</text>
+<text x="203" y="122" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">50%</text>
+<text x="120" y="216" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">0%</text>
+<g id="needle" style="transform-origin:120px 120px"><path d="M120 176l7 13h-4.5v28h-5v-28h-4.5z" fill="#ffd23f" stroke="#7a5a00" stroke-width="1"/></g>
+<text x="120" y="116" text-anchor="middle" fill="#9be52b" font-size="30" font-weight="900">${chance.toFixed(2)}%</text>
+<text x="120" y="138" text-anchor="middle" fill="#8ad84b" font-size="12" font-weight="600">${chanceWord(chance)}</text></svg>`;
   return box;
 }
 function upgrader() {
@@ -633,17 +672,17 @@ function upgrader() {
     const target = up.target, won = Math.random() * 100 < chance;
     up.sel.slice().sort((a, b) => b - a).forEach(i => state.inv.splice(i, 1));
     if (won) state.inv.push([target.name, target.p]);
-    save(); up = {sel: [], pct: 0, target: null};
+    save(); up = { sel: [], pct: 0, target: null };
     const result = el("div", "", out), finish = () => {
       result.textContent = "";
       sfx(won ? "win" : "lose");
       el("h3", won ? t("✅ Успех!", "✅ Success!") : t("❌ Не повезло", "❌ Lost"), result, "center");
-      if (won) prize(result, target);
+      if (won) { prize(result, target); showUpgradeDrop(target); }
       el("button", t("Ещё раз", "Again"), result, "wide", draw);
     };
     if (!state.anim) return finish();
     sfx("tick");
-    const half = chance * 1.8, needle = $("needle");  // стрелка стоит внизу и смотрит вверх; выигрышная дуга вокруг неё
+    const half = chance * 1.8, needle = $("needle");
     const angle = won ? rnd(-.9, .9) * half : rnd(half + 4, 356 - half);
     setTimeout(() => { needle.style.transition = `transform ${dur()}ms cubic-bezier(.15,.7,.1,1)`; needle.style.transform = `rotate(${1440 + angle}deg)`; }, 60);
     setTimeout(finish, dur() + 300);
@@ -660,7 +699,7 @@ function upgrader() {
   el("h4", `${t("Мои предметы", "My items")} (${state.inv.length} ${t("шт на", "pcs worth")} ${fmt(total)})`);
   const mineGrid = el("div", "", out, "grid");
   if (!state.inv.length) el("small", t("Ваш инвентарь пуст", "Your inventory is empty"), out);
-  state.inv.forEach(([name, p], i) => itemCard(mineGrid, {name, p, g: split(name)[0]}, null, () => {
+  state.inv.forEach(([name, p], i) => itemCard(mineGrid, { name, p, g: split(name)[0] }, null, () => {
     up.sel = up.sel.includes(i) ? up.sel.filter(x => x !== i) : up.sel.length < 6 ? up.sel.concat(i) : up.sel;
     autoTarget(); draw();
   }, up.sel.includes(i) ? "on" : ""));
@@ -673,7 +712,7 @@ function snow() {
   let w, h;
   const fit = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
   fit(); addEventListener("resize", fit);
-  const flakes = Array.from({length: 24}, () => ({x: Math.random() * w, y: Math.random() * h, r: .8 + Math.random() * 1.7, s: .4 + Math.random(), d: Math.random() * 6}));
+  const flakes = Array.from({ length: 24 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: .8 + Math.random() * 1.7, s: .4 + Math.random(), d: Math.random() * 6 }));
   const step = () => {
     g.clearRect(0, 0, w, h);
     if (state.anim && !document.hidden) {
@@ -688,14 +727,14 @@ function snow() {
   };
   step();
 }
-const call = (method, body) => fetch(API + "/state", {method, body, headers: {Authorization: tg?.initData ? "tma " + tg.initData : "key " + webKey}})
+const call = (method, body) => fetch(API + "/state", { method, body, headers: { Authorization: tg?.initData ? "tma " + tg.initData : "key " + webKey } })
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 function save() {
   if (!canSave) return;
   const value = JSON.stringify(state);
-  if (cloud) {  // в Telegram одно значение не больше 4096 символов, поэтому два ключа
-    const {vmoney, vlast, inv, ...rest} = state;
-    for (const [key, part] of [["profile", rest], ["game", {vmoney, vlast, inv}]]) {
+  if (cloud) {
+    const { vmoney, vlast, inv, ...rest } = state;
+    for (const [key, part] of [["profile", rest], ["game", { vmoney, vlast, inv }]]) {
       const text = JSON.stringify(part);
       if (text.length < 4000) cloud.setItem(key, text);
     }
@@ -725,20 +764,20 @@ async function load() {
   if (tg?.initData) state.auto = (user.language_code || "en").startsWith("ru") ? "ru" : "en";
   save();
 }
-$("home").onclick = () => root(home);
-$("help").onclick = () => root(support);
-$("inv").onclick = () => root(inventoryPage);
-$("cases").onclick = () => root(cases);
-$("upg").onclick = () => root(upgrader);
+$("home").onclick = () => switchTab("home");
+$("help").onclick = () => switchTab("help");
+$("inv").onclick = () => switchTab("inv");
+$("cases").onclick = () => switchTab("cases");
+$("upg").onclick = () => switchTab("upg");
 $("burger").onclick = () => {
   if (!menu.hidden) return void (menu.hidden = true);
   menu.textContent = ""; menu.hidden = false;
   const item = (text, icon, click) => { const b = el("button", "", menu, "", click); el("span", text, b); el("span", icon, b); };
   item(t("Профиль", "Profile"), "🎅", () => go(profile));
   item(t("Настройки", "Settings"), "🧤", () => go(settings));
-  item(t("Открыть сайт", "Open website"), "🛷", () => { menu.hidden = true; external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), {try_browser: "chrome"}); });
+  item(t("Открыть сайт", "Open website"), "🛷", () => { menu.hidden = true; external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), { try_browser: "chrome" }); });
 };
-q.oninput = () => { stack[stack.length - 1].q = q.value; clearTimeout(typing); typing = setTimeout(draw, 150); };
+q.oninput = () => { currentStack()[currentStack().length - 1].q = q.value; clearTimeout(typing); typing = setTimeout(draw, 150); };
 function merge(items) {
   for (const [name, offers, links] of items) {
     const [group, wear] = split(name);
@@ -751,13 +790,13 @@ function merge(items) {
     groups.get(group)[wear] = [offers, links, name];
   }
 }
-Promise.all([fetch("data.json", {cache: "no-cache"}).then(r => r.json()), load()]).then(([d]) => {
+Promise.all([fetch("data.json", { cache: "no-cache" }).then(r => r.json()), load()]).then(([d]) => {
   data = d;
   merge(d.items);
   $("burger").innerHTML = ICONS.menu; lights(); addEventListener("resize", placeDrop);
-  root(home); snow();
-  fetch("other.json", {cache: "no-cache"}).then(r => r.json()).then(o => {
-    Object.assign(data.meta, o.meta); merge(o.items); if (stack.length === 1) draw();
+  switchTab("home"); snow();
+  fetch("other.json", { cache: "no-cache" }).then(r => r.json()).then(o => {
+    Object.assign(data.meta, o.meta); merge(o.items); if (currentStack().length === 1) draw();
   }).catch(() => {});
 }).catch(() => out.textContent = "Не удалось загрузить цены, откройте позже.");
 </script>
