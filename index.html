@@ -47,8 +47,8 @@ input,button{border:1px solid #2f5a8f}
 .wallet{background:#1b3558;border-radius:12px;padding:10px;margin-bottom:8px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .view{position:relative;overflow:hidden;background:linear-gradient(180deg,#0f223f,#18345e);border:1px solid #35639c;border-radius:14px;height:112px;margin:6px 0}
 .strip{display:flex;height:100%}
-.strip>div{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center;border-right:1px solid rgba(255,255,255,.06)}
-.strip img{width:80px;height:54px;object-fit:contain}
+.strip>div{flex:0 0 84px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center;border-right:1px solid rgba(255,255,255,.06)}
+.strip img{width:70px;height:48px;object-fit:contain}
 .mark{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#ffd23f;box-shadow:0 0 10px #ffd23f;transform:translateX(-50%);z-index:2}
 button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);filter:brightness(1.3)}
 .noanim button{transition:none}.noanim button:active{transform:none;filter:none}
@@ -116,7 +116,7 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 .slot.won{box-shadow:inset 0 0 0 2px #ffd23f,0 0 26px rgba(255,210,63,.4);animation:slotPop .45s ease-out}
 .slot .winimg{height:56px;max-width:100%;animation:winPop .55s cubic-bezier(.2,1.4,.4,1)}
 .slotfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:14px}
-.slotconf{position:absolute;top:-12px;width:5px;height:8px;border-radius:1px;animation:slotFall var(--d,1.6s) linear forwards}
+.slotconf{position:absolute;top:-12px;width:6px;height:10px;border-radius:1px;animation:slotFall var(--d,1.6s) linear forwards}
 @keyframes slotFall{to{transform:translateY(180px) rotate(540deg);opacity:0}}
 @keyframes winPop{0%{transform:scale(.45);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes slotPop{0%{transform:scale(.97)}55%{transform:scale(1.02)}100%{transform:scale(1)}}
@@ -516,14 +516,19 @@ function wallet() {
   const id = setInterval(() => box.isConnected ? show() : clearInterval(id), 1000);
 }
 const dur = () => state.fast ? 2000 : 6000;
-const caseDur = () => state.fast ? 2000 : 7000;
+const caseDur = () => state.fast ? 1900 : 5000;
 function spinTicks(total) {
-  if (state.sound === false) return;
-  for (let i = 0, t = 320; i < 40 && t < total - 260; i++) {
-    const at = t;
-    setTimeout(() => sfx("tick"), at);
-    t += 240 + at * .34;
-  }
+  if (state.sound === false || !ac()) return;
+  const base = audio.currentTime + .05;
+  let at = 0, gap = 230;
+  while (at < total - 320) { click(base + at / 1000, 1450, .055, .04); at += gap; gap *= 1.17; }
+}
+function caseTicks() {
+  if (state.sound === false || !ac()) return;
+  const fast = state.fast ? 1200 : 2900, slow = state.fast ? 700 : 2100, base = audio.currentTime + .06;
+  for (let ms = 0; ms < fast; ms += 70) click(base + ms / 1000, 2200 + Math.random() * 500, .05, .028);
+  let ms = 0, gap = 120;
+  while (ms < slow) { click(base + (fast + ms) / 1000, 2000 + Math.random() * 300, .055, .03); ms += gap; gap *= 1.35; }
 }
 function fastBtn(parent, cls = "") {
   const b = el("button", "", parent, "fast " + cls + (state.fast ? " on" : ""), () => { state.fast = !state.fast; save(); draw(); });
@@ -534,19 +539,50 @@ function soundBtn(parent, cls = "") {
   const b = el("button", "", parent, "fast " + cls, () => { state.sound = !on; save(); draw(); });
   b.innerHTML = on ? ICONS.sound : ICONS.mute;
 }
-let audio;
-function sfx(kind) {
-  if (state.sound === false) return;
+let audio, noiseBuf;
+function ac() {
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const notes = { win: [660, 880, 1100, 1320], lose: [300, 200], open: [520, 700], tick: [900] }[kind], now = audio.currentTime;
-    notes.forEach((f, i) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = "triangle"; o.frequency.value = f;
-      g.gain.setValueAtTime(.08, now + i * .11); g.gain.exponentialRampToValueAtTime(.0001, now + i * .11 + .2);
-      o.connect(g); g.connect(audio.destination); o.start(now + i * .11); o.stop(now + i * .11 + .22);
-    });
+    if (audio.state === "suspended") audio.resume();
+  } catch (e) { return null; }
+  return audio;
+}
+function noise() {
+  if (noiseBuf) return noiseBuf;
+  const n = Math.floor(audio.sampleRate * .25), b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf = b;
+}
+function click(when, freq, gain, len) {
+  try {
+    const s = audio.createBufferSource(), bp = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = noise();
+    bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 1.4;
+    g.gain.setValueAtTime(.0001, when);
+    g.gain.linearRampToValueAtTime(gain, when + .002);
+    g.gain.exponentialRampToValueAtTime(.0001, when + len);
+    s.connect(bp); bp.connect(g); g.connect(audio.destination);
+    s.start(when); s.stop(when + len + .02);
   } catch (e) {}
+}
+function tone(when, freq, dur, gain, type) {
+  try {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || "triangle"; o.frequency.setValueAtTime(freq, when);
+    g.gain.setValueAtTime(.0001, when);
+    g.gain.linearRampToValueAtTime(gain, when + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, when + dur);
+    o.connect(g); g.connect(audio.destination); o.start(when); o.stop(when + dur + .02);
+  } catch (e) {}
+}
+function sfx(kind) {
+  if (state.sound === false || !ac()) return;
+  const t = audio.currentTime + .01;
+  if (kind === "ratchet") { click(t, 1500, .12, .045); tone(t, 470, .05, .05, "square"); }
+  else if (kind === "tick") click(t, 2200, .1, .035);
+  else if (kind === "open") { click(t, 1200, .16, .1); tone(t, 420, .16, .07); tone(t + .1, 700, .2, .07); tone(t + .22, 1040, .32, .06); }
+  else if (kind === "win") { [720, 960, 1200, 1560].forEach((f, i) => tone(t + i * .09, f, .22, .09)); click(t, 2600, .1, .05); }
+  else if (kind === "lose") { tone(t, 280, .2, .08, "sawtooth"); tone(t + .13, 170, .3, .07, "sawtooth"); }
 }
 function launchConfetti(count = 46) {
   if (!state.anim) return;
@@ -580,7 +616,7 @@ function slotWin(slot, item) {
   el("span", disp(item.name), slot);
   el("b", fmt(item.p), slot);
   const fx = el("div", "", slot, "slotfx"), colors = ["#ffd23f", "#ff4d4d", "#3ddc97", "#4dd2ff"];
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 30; i++) {
     const p = document.createElement("i");
     p.className = "slotconf";
     p.style.left = rnd(2, 96) + "%";
@@ -682,20 +718,29 @@ function openCase(ci) {
     crateHero.hidden = true; titleEl.hidden = true;
     if (!state.anim) return finish();
     stage.textContent = ""; sfx("tick");
-    const strips = [];
+    const strips = [], CW = 84, ITEMS = qty > 1 ? 48 : 90, WINAT = ITEMS - 6;
     wins.forEach(win => {
       const view = el("div", "", stage, "view"), strip = el("div", "", view, "strip");
       el("div", "", view, "mark");
-      for (let i = 0; i < 36; i++) {
-        const item = i === 30 ? win : list[Math.floor(Math.random() * list.length)].item, card = el("div", "", strip);
+      for (let i = 0; i < ITEMS; i++) {
+        const item = i === WINAT ? win : list[Math.floor(Math.random() * list.length)].item, card = el("div", "", strip);
         picture(info(item.g).i, card); el("span", fmt(item.p), card);
       }
       strips.push({ view, strip });
     });
+    const fastMs = state.fast ? 1200 : 2900, slowMs = state.fast ? 700 : 2100;
+    caseTicks();
     setTimeout(() => {
       strips.forEach(({ view, strip }) => {
-        strip.style.transition = `transform ${caseDur()}ms cubic-bezier(.1,.7,.1,1)`;
-        strip.style.transform = `translateX(${-(30 * 96 + 48 - (view.clientWidth || 320) / 2 + rnd(-28, 28))}px)`;
+        const fin = -(WINAT * CW + CW / 2 - (view.clientWidth || 320) / 2 + rnd(-24, 24));
+        strip.style.filter = "blur(1.4px)";
+        strip.style.transition = `transform ${fastMs}ms linear`;
+        strip.style.transform = `translateX(${fin * .7}px)`;
+        setTimeout(() => {
+          strip.style.transition = `transform ${slowMs}ms cubic-bezier(.35,.59,.22,1),filter .4s ease-out`;
+          strip.style.filter = "blur(0px)";
+          strip.style.transform = `translateX(${fin}px)`;
+        }, fastMs);
       });
     }, 60);
     setTimeout(finish, caseDur() + 300);
@@ -779,19 +824,22 @@ function upgrader() {
       sfx(won ? "win" : "lose");
       el("h3", won ? t("✅ Успех!", "✅ Success!") : t("❌ Не повезло", "❌ Lost"), result, "center");
       if (won) { prize(result, target); slotWin(right, target); }
-      el("button", t("Ещё раз", "Again"), result, "wide", draw);
-      result.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => { if (document.body.contains(result)) draw(); }, won ? 3000 : 2000);
     };
     if (!state.anim) return finish();
     sfx("tick");
     const half = chance * 1.8, needle = $("needle"), spin = dur(), side = Math.random() < .5 ? -1 : 1;
     const reach = won ? rnd(half * .55, half * .95) : Math.min(178, rnd(half * 1.05, half * 1.45 + 8));
-    const angle = side * reach, turns = state.fast ? 1800 : 3600;
+    const angle = side * reach, turns = state.fast ? 1800 : 3600, total = turns + angle;
+    const fastMs = Math.round(spin * .66), slowMs = spin - fastMs;
     setTimeout(() => {
       needle.setAttribute("class", "spin");
-      needle.style.transition = `transform ${spin}ms cubic-bezier(.42,.04,.32,.98)`;
-      needle.style.transform = `rotate(${turns + angle}deg)`;
+      needle.style.transition = `transform ${fastMs}ms cubic-bezier(.3,.05,.5,.9)`;
+      needle.style.transform = `rotate(${(total - 180).toFixed(1)}deg)`;
+      setTimeout(() => {
+        needle.style.transition = `transform ${slowMs}ms cubic-bezier(.3,.55,.45,1)`;
+        needle.style.transform = `rotate(${total.toFixed(1)}deg)`;
+      }, fastMs);
     }, 60);
     spinTicks(spin);
     setTimeout(finish, spin + 300);
