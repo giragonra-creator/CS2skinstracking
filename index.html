@@ -32,6 +32,17 @@ b{color:#3ddc97}small{opacity:.6}
 .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .three div{background:#1d2a42;border-radius:12px;padding:10px;text-align:center;font-size:12px}
 .lock{opacity:.35}
+.bar button{font-size:11px;padding:7px 2px}
+.wallet{background:#1d2a42;border-radius:12px;padding:10px;margin-bottom:8px;font-weight:700}
+.big{font-size:46px}
+.view{position:relative;overflow:hidden;background:#18243a;border-radius:14px;height:130px;margin:8px 0}
+.strip{display:flex;height:100%}
+.strip>div{flex:0 0 96px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;text-align:center}
+.strip img{width:84px;height:62px;object-fit:contain}
+.mark{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#ff9f1c;transform:translateX(-50%)}
+.ring{position:relative;width:200px;height:200px;margin:12px auto;border-radius:50%}
+.ring::after{content:"";position:absolute;inset:18px;border-radius:50%;background:#111a2b}
+.needle{position:absolute;left:50%;top:0;width:4px;height:50%;margin-left:-2px;background:#fff;transform-origin:bottom center;z-index:2;border-radius:2px}
 button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);filter:brightness(1.3)}
 .noanim button{transition:none}.noanim button:active{transform:none;filter:none}
 </style>
@@ -40,9 +51,9 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 <input id="q">
 <div id="out">Загрузка…</div>
 <div id="menu" hidden></div>
-<div class="nav"><div class="bar"><button id="home"></button><button id="help"></button></div><button id="burger">☰</button></div>
+<div class="nav"><div class="bar"><button id="home"></button><button id="cases"></button><button id="upg"></button><button id="help"></button></div><button id="burger">☰</button></div>
 <script>
-const API = "https://wandering-grass-39c4.giragonra.workers.dev"; // адрес вашего Cloudflare Worker, например https://skin-api.ИМЯ.workers.dev
+const API = ""; // адрес вашего Cloudflare Worker, например https://skin-api.ИМЯ.workers.dev
 const DONATE = "https://www.donationalerts.com/r/skintracking";
 const NAMES = {lisskins:"LIS-SKINS", whitemarket:"White.market", waxpeer:"Waxpeer", marketcsgo:"Market.CSGO", skinport:"Skinport", steam:"Steam ≈"};
 // адрес скина, если в прайс-листе нет прямой ссылки
@@ -65,9 +76,9 @@ const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const $ = id => document.getElementById(id), q = $("q"), out = $("out"), menu = $("menu");
 const user = tg?.initDataUnsafe?.user || {};
 const cloud = tg?.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
-let data, state = {since: new Date().toISOString(), buys: [], alerts: [], muted: false, anim: true, lang: ""}, canSave = true;
-let online = false, webKey = "", loaded = false;
-let stack = [];
+let data, state = {since: new Date().toISOString(), buys: [], alerts: [], vmoney: 500, vlast: Date.now(), inv: [], muted: false, anim: true, lang: ""}, canSave = true;
+let pending, online = false, webKey = "", loaded = false;
+let stack = [], searchUsed = false, typing;
 const groups = new Map(), bases = new Map();
 
 const lang = () => state.lang || ((user.language_code || navigator.language || "en").startsWith("ru") ? "ru" : "en");
@@ -103,19 +114,22 @@ function picture(src, parent, cls) {
 }
 function draw() {
   const s = stack[stack.length - 1];
-  out.textContent = ""; menu.hidden = true; q.hidden = true; q.value = s.q;
+  out.textContent = ""; menu.hidden = true; searchUsed = false;
+  if (q.value !== s.q) q.value = s.q;
   document.body.classList.toggle("noanim", !state.anim);
   $("home").textContent = "🏠 " + t("Главная", "Home");
+  $("cases").textContent = "📦 " + t("Кейсы", "Cases");
+  $("upg").textContent = "⬆️ " + t("Апгрейдер", "Upgrader");
   $("help").textContent = "❤️ " + t("Поддержать автора", "Support");
-  $("home").className = stack[0].f === home ? "on" : "";
-  $("help").className = stack[0].f === support ? "on" : "";
+  for (const [id, f] of [["home", home], ["cases", cases], ["upg", upgrader], ["help", support]]) $(id).className = stack[0].f === f ? "on" : "";
   if (stack.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { stack.pop(); draw(); });
   s.f();
+  q.hidden = !searchUsed;
 }
 const go = f => { stack.push({f, q: ""}); draw(); scrollTo(0, 0); };
 const root = f => { stack = []; go(f); };
 function words() {
-  q.hidden = false;
+  searchUsed = true; q.hidden = false;
   q.placeholder = "🔍 " + t("Поиск: авп ахерон", "Search: awp acheron");
   return norm(q.value).split(/\s+/).filter(Boolean).map(w => ALIASES[w] || w);
 }
@@ -173,7 +187,7 @@ function home() {
   }));
   el("h3", "🔥 " + (data.real ? t("Часто покупают", "Best sellers") : t("Популярные", "Popular")));
   cards(data.top.map(split));
-  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v7");
+  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v8");
 }
 function open_(key, name, link) {
   let url = (link || URLS[key]).replace("{name}", encodeURIComponent(name));
@@ -233,7 +247,6 @@ function skin(group, wear) {
     state.alerts = state.alerts.filter(a => a[0] !== name).concat([[name, target]]).slice(-20);
     save(); add.textContent = t("Сообщим, когда подешевеет", "We will message you");
   });
-  el("small", t("Ссылки могут быть реферальными. Оплата на сайте площадки.", "Links may be referral links. You pay on the marketplace."));
 }
 function profile() {
   const got = TROPHIES.map(([lo, hi]) => state.buys.some(b => b[1] >= lo && b[1] < hi));
@@ -272,19 +285,163 @@ function support() {
   el("h3", t("Поддержать автора", "Support the author"));
   el("button", "❤️ DonationAlerts", out, "wide buy", () => external(DONATE));
 }
+// ===== Игра: виртуальные деньги, кейсы, апгрейдер =====
+const CASES = [["Старт", "Start", 150, "📦"], ["Классика", "Classic", 600, "🎁"], ["Элита", "Elite", 2500, "💼"], ["Легенда", "Legend", 10000, "💎"], ["Миф", "Myth", 50000, "👑"]];
+const TIERS = [[.58, .1, .5], [.27, .5, 1.2], [.11, 1.2, 3], [.037, 3, 8], [.003, 8, 25]];  // шанс, цена приза от и до (в ценах кейса)
+const MAX_INV = 40, fmt = n => Math.round(n).toLocaleString("ru") + " ₽";
+let pool = [], poolSize = -1, up = {from: -1, target: null};
+const rnd = (a, b) => a + Math.random() * (b - a);
+function buildPool() {
+  if (poolSize === groups.size) return;
+  poolSize = groups.size; pool = [];
+  for (const [group, wears] of groups) {
+    if (!info(group).i) continue;
+    for (const [offers, , name] of Object.values(wears)) {
+      const p = Math.round(cheapest(offers) * rate());
+      if (p >= 5) pool.push({name, p, g: group});
+    }
+  }
+  pool.sort((a, b) => a.p - b.p);
+}
+function pick(lo, hi) {
+  const first = v => { let a = 0, b = pool.length; while (a < b) { const m = (a + b) >> 1; if (pool[m].p < v) a = m + 1; else b = m; } return a; };
+  const a = first(lo), c = first(hi + 1);
+  return pool[c > a ? a + Math.floor(Math.random() * (c - a)) : Math.min(a, pool.length - 1)];
+}
+const balance = () => state.vmoney + Math.floor((Date.now() - state.vlast) / 60000) * 150;
+function change(amount) {  // зачислить накопленное и изменить баланс
+  const m = Math.floor((Date.now() - state.vlast) / 60000);
+  state.vmoney += m * 150 + amount; state.vlast += m * 60000; save();
+}
+function wallet() {
+  const box = el("div", "", out, "wallet");
+  const show = () => { box.textContent = `💰 ${fmt(balance())} · ${t("+150 каждую минуту", "+150 every minute")}`; };
+  show();
+  const id = setInterval(() => box.isConnected ? show() : clearInterval(id), 1000);
+}
+function inventory(onPick) {
+  el("h4", `${t("Инвентарь", "Inventory")} ${state.inv.length}/${MAX_INV}`);
+  if (!state.inv.length) el("small", t("Пока пусто: откройте кейс.", "Empty: open a case."));
+  state.inv.forEach(([name, price], i) => {
+    const r = el("div", "", out, "row");
+    el("span", disp(name), r);
+    el("button", onPick ? fmt(price) : t("Продать ", "Sell ") + fmt(price), r, i === up.from && onPick ? "on" : "", () => {
+      if (onPick) return onPick(i);
+      state.inv.splice(i, 1); change(price); draw();
+    });
+  });
+}
+function prize(stage, item) {
+  const box = el("div", "", stage, "center");
+  picture(info(item.g).i, box, "hero");
+  el("h3", disp(item.name), box);
+  el("b", fmt(item.p), box);
+}
+function cases() {
+  wallet(); buildPool();
+  el("h3", t("Кейсы", "Cases"));
+  const grid = el("div", "", out, "grid");
+  for (const c of CASES) {
+    const b = el("button", "", grid, "", () => go(() => openCase(c)));
+    el("div", c[3], b, "big"); el("span", t(c[0], c[1]), b); el("b", fmt(c[2]), b);
+  }
+  inventory();
+}
+function openCase([ru, en, cost, icon]) {
+  wallet(); buildPool();
+  el("h3", `${icon} ${t(ru, en)}`);
+  el("small", t(`Призы: скины примерно от ${fmt(cost * .1)} до ${fmt(cost * 25)}`, `Prizes: skins from about ${fmt(cost * .1)} to ${fmt(cost * 25)}`));
+  const stage = el("div", "", out);
+  const btn = el("button", t("Открыть за ", "Open for ") + fmt(cost), out, "wide buy", () => {
+    if (balance() < cost) return void (btn.textContent = t("Не хватает денег", "Not enough money"));
+    if (state.inv.length >= MAX_INV) return void (btn.textContent = t("Инвентарь полон: продайте предметы", "Inventory full: sell items"));
+    if (!pool.length) return;
+    btn.disabled = true; change(-cost);
+    let r = Math.random(), tier = TIERS[TIERS.length - 1];
+    for (const x of TIERS) { if (r < x[0]) { tier = x; break; } r -= x[0]; }
+    const win = pick(cost * tier[1], cost * tier[2]);
+    state.inv.push([win.name, win.p]); save();
+    const finish = () => {
+      stage.textContent = ""; prize(stage, win);
+      el("button", t("Продать за ", "Sell for ") + fmt(win.p), stage, "wide", () => { state.inv = state.inv.filter((x, i) => !(x[0] === win.name && i === state.inv.length - 1)); change(win.p); draw(); });
+      btn.disabled = false; btn.textContent = t("Открыть ещё", "Open again");
+    };
+    if (!state.anim) return finish();
+    stage.textContent = "";
+    const view = el("div", "", stage, "view"), strip = el("div", "", view, "strip");
+    el("div", "", view, "mark");
+    for (let i = 0; i < 40; i++) {
+      const item = i === 33 ? win : pick(win.p / 4, win.p * 4), card = el("div", "", strip);
+      picture(info(item.g).i, card); el("span", fmt(item.p), card);
+    }
+    setTimeout(() => {
+      strip.style.transition = "transform 4s cubic-bezier(.1,.7,.1,1)";
+      strip.style.transform = `translateX(${-(33 * 96 + 48 - (view.clientWidth || 320) / 2 + rnd(-30, 30))}px)`;
+    }, 60);
+    setTimeout(finish, 4300);
+  });
+  inventory();
+}
+function upgrader() {
+  wallet(); buildPool();
+  el("h3", "⬆️ " + t("Апгрейдер", "Upgrader"));
+  if (up.from >= state.inv.length) up = {from: -1, target: null};
+  if (!state.inv.length) return el("small", t("Откройте кейс, чтобы получить предметы.", "Open a case to get items."));
+  el("small", t("1. Выберите свой предмет", "1. Choose your item"));
+  inventory(i => { up = {from: i, target: null}; draw(); });
+  if (up.from < 0) return;
+  const mine = state.inv[up.from][1];
+  el("small", t("2. Выберите цель или найдите скин", "2. Choose a target or search a skin"));
+  const row = el("div", "", out, "tabs");
+  for (const m of [1.5, 2, 3, 5, 10]) el("button", "x" + m, row, "", () => { up.target = pick(mine * m * .9, mine * m * 1.1); draw(); });
+  const w = words();
+  if (w.length) pool.filter(x => x.p > mine * 1.05 && x.p <= mine * 30 && match(x.g, w)).slice(0, 12).forEach(x =>
+    el("button", `${disp(x.name)} · ${fmt(x.p)}`, out, "wide", () => { up.target = x; q.value = ""; stack[stack.length - 1].q = ""; draw(); }));
+  if (!up.target || up.target.p <= mine) return;
+  const chance = Math.max(1, Math.min(95, mine / up.target.p * 90));
+  el("h4", t("Цель", "Target"));
+  const stage = el("div", "", out);
+  prize(stage, up.target);
+  el("div", `${t("Шанс", "Chance")}: ${chance.toFixed(1)}%`, stage, "center");
+  el("button", t("🚀 Апгрейд", "🚀 Upgrade"), out, "wide buy", function () {
+    this.disabled = true;
+    const target = up.target, won = Math.random() * 100 < chance;
+    state.inv.splice(up.from, 1);
+    if (won) state.inv.push([target.name, target.p]);
+    save(); up = {from: -1, target: null};
+    const finish = () => {
+      stage.textContent = "";
+      el("h3", won ? t("✅ Успех!", "✅ Success!") : t("❌ Не повезло", "❌ Lost"), stage, "center");
+      if (won) prize(stage, target);
+      el("button", t("Ещё раз", "Again"), stage, "wide", draw);
+    };
+    if (!state.anim) return finish();
+    stage.textContent = "";
+    const ring = el("div", "", stage, "ring"), needle = el("div", "", ring, "needle");
+    ring.style.background = `conic-gradient(#3ddc97 0 ${chance}%, #7a2f45 ${chance}% 100%)`;
+    const spot = won ? rnd(chance * .1, chance * .9) : rnd(chance + (100 - chance) * .1, chance + (100 - chance) * .9);
+    setTimeout(() => { needle.style.transition = "transform 4s cubic-bezier(.15,.7,.1,1)"; needle.style.transform = `rotate(${1440 + spot * 3.6}deg)`; }, 60);
+    setTimeout(finish, 4300);
+  });
+}
 const call = (method, body) => fetch(API + "/state", {method, body, headers: {Authorization: tg?.initData ? "tma " + tg.initData : "key " + webKey}})
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 function save() {
   if (!canSave) return;
   const value = JSON.stringify(state);
-  if (cloud) cloud.setItem("profile", value);
-  else try { localStorage.setItem("profile", value); } catch (e) {}
-  if (online) call("PUT", value).catch(() => {});
+  if (cloud) {  // в Telegram одно значение не больше 4096 символов, поэтому два ключа
+    const {vmoney, vlast, inv, ...rest} = state;
+    for (const [key, part] of [["profile", rest], ["game", {vmoney, vlast, inv}]]) {
+      const text = JSON.stringify(part);
+      if (text.length < 4000) cloud.setItem(key, text);
+    }
+  } else try { localStorage.setItem("profile", value); } catch (e) {}
+  if (online) { clearTimeout(pending); pending = setTimeout(() => call("PUT", value).catch(() => {}), 2500); }
 }
 const local = () => new Promise(done => {
-  const use = value => { try { if (value) Object.assign(state, JSON.parse(value)); } catch (e) { canSave = false; } done(); };
-  if (cloud) cloud.getItem("profile", (error, value) => { if (error) canSave = false; use(value); });
-  else { let v; try { v = localStorage.getItem("profile"); } catch (e) {} use(v); }
+  const merge = value => { try { if (value) Object.assign(state, JSON.parse(value)); } catch (e) { canSave = false; } };
+  if (cloud) cloud.getItems(["profile", "game"], (error, values) => { if (error) canSave = false; else { merge(values.profile); merge(values.game); } done(); });
+  else { let v; try { v = localStorage.getItem("profile"); } catch (e) {} merge(v); done(); }
 });
 async function load() {
   await local();
@@ -306,6 +463,8 @@ async function load() {
 }
 $("home").onclick = () => root(home);
 $("help").onclick = () => root(support);
+$("cases").onclick = () => root(cases);
+$("upg").onclick = () => root(upgrader);
 $("burger").onclick = () => {
   if (!menu.hidden) return void (menu.hidden = true);
   menu.textContent = ""; menu.hidden = false;
@@ -314,7 +473,7 @@ $("burger").onclick = () => {
   item(t("Настройки", "Settings"), "⚙️", () => go(settings));
   item(t("Открыть сайт", "Open website"), "🌐", () => { menu.hidden = true; external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), {try_browser: "chrome"}); });
 };
-q.oninput = () => { stack[stack.length - 1].q = q.value; draw(); };
+q.oninput = () => { stack[stack.length - 1].q = q.value; clearTimeout(typing); typing = setTimeout(draw, 150); };
 function merge(items) {
   for (const [name, offers, links] of items) {
     const [group, wear] = split(name);
