@@ -42,7 +42,7 @@ input,button{border:1px solid #2f5a8f}
 .item b{color:#fff}
 .tag{position:absolute;top:6px;left:8px;font-size:11px;font-weight:700}
 .pct{position:absolute;top:6px;right:6px;background:#0a3d2a;color:#3ddc97;font-size:11px;padding:2px 6px;border-radius:8px}
-.slot{background:#0d1d38;border-radius:14px;min-height:130px;padding:6px;font-size:12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.slot{position:relative;overflow:hidden;background:#0d1d38;border-radius:14px;min-height:130px;padding:6px;font-size:12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .slot img{height:44px;max-width:100%;object-fit:contain}
 .wallet{background:#1b3558;border-radius:12px;padding:10px;margin-bottom:8px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .view{position:relative;overflow:hidden;background:linear-gradient(180deg,#0f223f,#18345e);border:1px solid #35639c;border-radius:14px;height:112px;margin:6px 0}
@@ -107,6 +107,19 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 @keyframes crateShake{0%,100%{transform:rotate(0) scale(1)}22%{transform:rotate(-5deg) scale(1.04)}48%{transform:rotate(5deg) scale(1.06)}74%{transform:rotate(-3deg) scale(1.05)}}
 @keyframes crateBurst{0%{transform:scale(1.06) rotate(0);opacity:1}40%{transform:scale(1.18) rotate(-4deg);opacity:1;filter:brightness(1.75)}100%{transform:scale(.55) rotate(13deg) translateY(-46px);opacity:0;filter:brightness(2.4)}}
 @keyframes lidFly{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(-46px) rotate(-16deg);opacity:0}}
+.prizeimg{width:100%;max-width:250px;height:150px;margin:0 auto}
+.dropgrid{margin:0 0 12px}
+.sellnow{margin-top:12px;padding:11px;font-size:14px;font-weight:700;text-align:center!important;background:#2e8b57;border:1px solid #48b477;border-radius:12px;color:#fff}
+#needle.spin{animation:needleGlow .55s ease-in-out infinite}
+@keyframes needleGlow{50%{filter:drop-shadow(0 0 9px #ffd23f)}}
+#needle{filter:drop-shadow(0 0 5px rgba(255,210,63,.5))}
+.slot.won{box-shadow:inset 0 0 0 2px #ffd23f,0 0 26px rgba(255,210,63,.4);animation:slotPop .45s ease-out}
+.slot .winimg{height:56px;max-width:100%;animation:winPop .55s cubic-bezier(.2,1.4,.4,1)}
+.slotfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:14px}
+.slotconf{position:absolute;top:-12px;width:5px;height:8px;border-radius:1px;animation:slotFall var(--d,1.6s) linear forwards}
+@keyframes slotFall{to{transform:translateY(180px) rotate(540deg);opacity:0}}
+@keyframes winPop{0%{transform:scale(.45);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes slotPop{0%{transform:scale(.97)}55%{transform:scale(1.02)}100%{transform:scale(1)}}
 </style>
 </head>
 <body style="padding-bottom:110px">
@@ -502,8 +515,16 @@ function wallet() {
   show();
   const id = setInterval(() => box.isConnected ? show() : clearInterval(id), 1000);
 }
-const dur = () => state.fast ? 2000 : 8000;
+const dur = () => state.fast ? 2000 : 6000;
 const caseDur = () => state.fast ? 2000 : 7000;
+function spinTicks(total) {
+  if (state.sound === false) return;
+  for (let i = 0, t = 320; i < 40 && t < total - 260; i++) {
+    const at = t;
+    setTimeout(() => sfx("tick"), at);
+    t += 240 + at * .34;
+  }
+}
 function fastBtn(parent, cls = "") {
   const b = el("button", "", parent, "fast " + cls + (state.fast ? " on" : ""), () => { state.fast = !state.fast; save(); draw(); });
   b.innerHTML = ICONS.bolt;
@@ -551,15 +572,23 @@ function crateOpen(ci) {
     setTimeout(() => { ov.remove(); done(); }, 1120);
   });
 }
-function showUpgradeDrop(item) {
-  launchConfetti(54);
-  const ov = document.createElement("div");
-  ov.className = "drop-overlay";
-  picture(info(item.g).i, ov);
-  el("h2", disp(item.name), ov);
-  el("b", fmt(item.p), ov);
-  document.body.append(ov);
-  setTimeout(() => ov.remove(), 3000);
+function slotWin(slot, item) {
+  if (!slot) return;
+  slot.textContent = "";
+  slot.classList.add("won");
+  picture(info(item.g).i, slot, "winimg");
+  el("span", disp(item.name), slot);
+  el("b", fmt(item.p), slot);
+  const fx = el("div", "", slot, "slotfx"), colors = ["#ffd23f", "#ff4d4d", "#3ddc97", "#4dd2ff"];
+  for (let i = 0; i < 24; i++) {
+    const p = document.createElement("i");
+    p.className = "slotconf";
+    p.style.left = rnd(2, 96) + "%";
+    p.style.background = colors[i % 4];
+    p.style.animationDelay = rnd(0, .45) + "s";
+    p.style.setProperty("--d", rnd(1.1, 2) + "s");
+    fx.append(p);
+  }
 }
 function itemCard(parent, item, pct, click, cls = "") {
   const [g, wear] = split(item.name), [weapon, ...rest] = title(g).split(" | ");
@@ -574,7 +603,7 @@ function itemCard(parent, item, pct, click, cls = "") {
 }
 function prize(stage, item) {
   const box = el("div", "", stage, "center");
-  picture(info(item.g).i, box, "hero");
+  picture(info(item.g).i, box, "hero prizeimg");
   el("h3", disp(item.name), box);
   el("b", fmt(item.p), box);
 }
@@ -639,8 +668,8 @@ function openCase(ci) {
     const finish = () => {
       stage.textContent = ""; sfx("open");
       if (qty === 1) prize(stage, wins[0]);
-      else { const g = el("div", "", stage, "grid"); wins.forEach(w => itemCard(g, w, null)); }
-      el("button", t("Продать ", "Sell ") + (qty > 1 ? t("все ", "all ") : "") + t("за ", "for ") + fmt(worth), stage, "wide", () => {
+      else { const g = el("div", "", stage, "grid dropgrid"); wins.forEach(w => itemCard(g, w, null)); }
+      el("button", t("Продать ", "Sell ") + (qty > 1 ? t("все ", "all ") : "") + t("за ", "for ") + fmt(worth), stage, "wide sellnow", () => {
         if (state.inv.slice(start, start + qty).length === qty && state.inv[start][0] === wins[0].name) {
           state.inv.splice(start, qty); change(worth);
         }
@@ -697,6 +726,7 @@ function autoTarget() {
 function gauge(parent, chance) {
   const arcLen = Math.min(100, chance) / 100 * GAUGE;
   const ticks = Array.from({ length: 60 }, (_, i) => {
+    if (i === 30) return "";
     const major = i % 5 === 0;
     return `<line x1="120" y1="${major ? 8 : 13}" x2="120" y2="21" transform="rotate(${i * 6} 120 120)" stroke="#485363" stroke-width="${major ? 2 : 1}"/>`;
   }).join("");
@@ -704,6 +734,7 @@ function gauge(parent, chance) {
   box.innerHTML = `<svg viewBox="0 0 240 240"><defs>
 <linearGradient id="ga" gradientUnits="userSpaceOnUse" x1="120" y1="32" x2="120" y2="208"><stop offset="0%" stop-color="#ffe14d"/><stop offset="42%" stop-color="#f3d51c"/><stop offset="78%" stop-color="#f79b1e"/><stop offset="100%" stop-color="#ff3d1f"/></linearGradient>
 <radialGradient id="gbg" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#2a2d33"/><stop offset="100%" stop-color="#14161a"/></radialGradient>
+<linearGradient id="ng" gradientUnits="userSpaceOnUse" x1="120" y1="167" x2="120" y2="217"><stop offset="0" stop-color="#fff6b0"/><stop offset="45%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#ff9f1c"/></linearGradient>
 </defs>${ticks}
 <circle cx="120" cy="120" r="98" fill="#181b20" stroke="#2c313a" stroke-width="18"/>
 <circle cx="120" cy="120" r="82" fill="url(#gbg)" stroke="#23272e" stroke-width="4"/>
@@ -712,7 +743,8 @@ function gauge(parent, chance) {
 <text x="120" y="37" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">100%</text>
 <text x="37" y="122" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">50%</text>
 <text x="203" y="122" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">50%</text>
-<g id="needle" style="transform-origin:120px 120px"><path d="M120 176l7 13h-4.5v28h-5v-28h-4.5z" fill="#ffd23f" stroke="#7a5a00" stroke-width="1"/></g>
+<text x="120" y="233" text-anchor="middle" fill="#a8b3c2" font-size="11" font-weight="600">0%</text>
+<g id="needle" style="transform-origin:120px 120px"><path d="M120 167l7.6 24.6h-15.2z" fill="url(#ng)" stroke="#6b4f00" stroke-width=".8" stroke-linejoin="round"/><rect x="117.2" y="190" width="5.6" height="26" rx="2.8" fill="url(#ng)" stroke="#6b4f00" stroke-width=".8"/><circle cx="120" cy="196" r="2.2" fill="#fff" opacity=".85"/></g>
 <text x="120" y="116" text-anchor="middle" fill="#9be52b" font-size="30" font-weight="900">${chance.toFixed(2)}%</text>
 <text x="120" y="138" text-anchor="middle" fill="#8ad84b" font-size="12" font-weight="600">${chanceWord(chance)}</text></svg>`;
   return box;
@@ -746,16 +778,23 @@ function upgrader() {
       result.textContent = "";
       sfx(won ? "win" : "lose");
       el("h3", won ? t("✅ Успех!", "✅ Success!") : t("❌ Не повезло", "❌ Lost"), result, "center");
-      if (won) { prize(result, target); showUpgradeDrop(target); }
+      if (won) { prize(result, target); slotWin(right, target); }
       el("button", t("Ещё раз", "Again"), result, "wide", draw);
-      if (!won) setTimeout(() => { if (document.body.contains(result)) draw(); }, 2000);
+      result.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => { if (document.body.contains(result)) draw(); }, won ? 3000 : 2000);
     };
     if (!state.anim) return finish();
     sfx("tick");
-    const half = chance * 1.8, needle = $("needle");
-    const angle = won ? rnd(-.9, .9) * half : rnd(half + 4, 356 - half);
-    setTimeout(() => { needle.style.transition = `transform ${dur()}ms cubic-bezier(.15,.7,.1,1)`; needle.style.transform = `rotate(${1440 + angle}deg)`; }, 60);
-    setTimeout(finish, dur() + 300);
+    const half = chance * 1.8, needle = $("needle"), spin = dur(), side = Math.random() < .5 ? -1 : 1;
+    const reach = won ? rnd(half * .55, half * .95) : Math.min(178, rnd(half * 1.05, half * 1.45 + 8));
+    const angle = side * reach, turns = state.fast ? 1800 : 3600;
+    setTimeout(() => {
+      needle.setAttribute("class", "spin");
+      needle.style.transition = `transform ${spin}ms cubic-bezier(.42,.04,.32,.98)`;
+      needle.style.transform = `rotate(${turns + angle}deg)`;
+    }, 60);
+    spinTicks(spin);
+    setTimeout(finish, spin + 300);
   });
   go_.innerHTML = ICONS.up + "<span>" + t("Улучшить", "Upgrade") + "</span>";
   go_.disabled = !(up.target && mine);
