@@ -58,7 +58,7 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 .nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10}
 .garland{position:relative;padding:3px;border-radius:40px;background:repeating-linear-gradient(115deg,#1f9d55 0 5px,#d7263d 5px 10px,#f4c542 10px 14px,#e9f3ff 14px 16px);box-shadow:0 6px 20px #0009}
 .bar{position:relative;display:flex;align-items:center;background:#0f2447ee;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:37px;padding:5px}
-.bar button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;border:0;border-radius:30px;background:none;color:#a9c4e6;font-size:10.5px;line-height:1.1}
+.bar button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;border:0;border-radius:30px;background:none;color:#a9c4e6;font-size:10px;line-height:1.1}
 .bar button.on{color:#fff;background:none;outline:0}
 .bar button svg{width:21px;height:21px}
 #burger{flex:0 0 46px!important}
@@ -68,13 +68,33 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 .noanim .bulb{animation:none}
 @keyframes tw{50%{opacity:.35}}
 #q{padding-left:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%239fc9f5%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M1.8 12C4 8 7.7 6 12 6s8 2 10.2 6c-2.2 4-5.9 6-10.2 6S4 16 1.8 12z%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223.6%22/%3E%3Cpath d=%22M9.4 14.6 6.4 18%22/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center;background-size:20px}
+.crateimg{width:100%;height:92px}
+.crateimg svg{width:100%;height:100%}
+.hero-crate{height:130px;margin:6px 0}
+.wallet{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.claim{padding:8px 12px;background:#2e8b57;font-weight:700}
+.gauge{position:relative;width:236px;margin:4px auto 0}
+.gauge svg{display:block;width:100%}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.fast{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;padding:0;margin:0;border-radius:12px;color:#a9c4e6}
+.fast.on{background:#c9a800;color:#111}
+.abs-l{position:absolute;left:0;bottom:0;z-index:2}
+.abs-r{position:absolute;right:0;bottom:0;z-index:2}
+.gwrap{position:relative;width:100%;max-width:340px;margin:0 auto}
+.row2{display:flex;gap:8px;margin:8px 0}
+.row2 .buy{flex:1;margin:0}
+.sell{width:100%;padding:6px;font-size:12px;margin-top:4px}
+.fast svg,.tabs button svg{width:18px;height:18px}
+.upbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:10px 0;padding:15px;border-radius:14px;border:0;background:linear-gradient(#f3d11c,#b99700);color:#1a1a1a;font-size:18px;font-weight:800;box-shadow:inset 0 1px 0 #fff6,0 4px 14px #0007}
+.upbtn:disabled{opacity:.45}
+.upbtn svg{width:22px;height:22px}
 </style>
 </head>
 <body style="padding-bottom:110px">
 <input id="q" placeholder="Напишите название скина">
 <div id="out">Загрузка…</div>
 <div id="menu" hidden></div>
-<div class="nav"><div class="garland" id="garland"><div class="bar"><i class="drop" id="drop"></i><button id="home"></button><button id="cases"></button><button id="upg"></button><button id="help"></button><button id="burger"></button></div></div></div>
+<div class="nav"><div class="garland" id="garland"><div class="bar"><i class="drop" id="drop"></i><button id="home"></button><button id="cases"></button><button id="upg"></button><button id="inv"></button><button id="help"></button><button id="burger"></button></div></div></div>
 <script>
 const API = ""; // адрес вашего Cloudflare Worker, например https://skin-api.ИМЯ.workers.dev
 const DONATE = "https://www.donationalerts.com/r/skintracking";
@@ -99,7 +119,7 @@ const tg = window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const $ = id => document.getElementById(id), q = $("q"), out = $("out"), menu = $("menu");
 const user = tg?.initDataUnsafe?.user || {};
 const cloud = tg?.initData && tg.isVersionAtLeast("6.9") ? tg.CloudStorage : null;
-let data, state = {since: new Date().toISOString(), buys: [], alerts: [], vmoney: 500, vlast: Date.now(), inv: [], muted: false, anim: true, lang: ""}, canSave = true;
+let data, state = {since: new Date().toISOString(), buys: [], alerts: [], fast: false, vmoney: 500, vlast: Date.now(), inv: [], muted: false, anim: true, lang: ""}, canSave = true;
 let pending, online = false, webKey = "", loaded = false;
 let stack = [], searchUsed = false, typing;
 const groups = new Map(), bases = new Map();
@@ -135,17 +155,23 @@ function picture(src, parent, cls) {
   const i = el("img", "", parent, cls);
   i.src = src; i.loading = "lazy"; i.alt = "";
 }
-const ic = body => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const ic = (body, color = "currentColor") => `<svg viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const ICONS = {
-  home: ic('<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/><path d="M16.5 7V4.5h2V9"/>'),
-  cases: ic('<path d="M4 10V8.5A3.5 3.5 0 0 1 7.5 5h9A3.5 3.5 0 0 1 20 8.5V10"/><rect x="4" y="10" width="16" height="9.5" rx="2"/><path d="M7.5 10v9.5M16.5 10v9.5"/><path d="M10.5 10v3.5h3V10"/>'),
-  help: ic('<g transform="translate(7 1.5) scale(.42)"><path stroke-width="4.8" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></g><path d="M2.5 14.5h4l3.2 1.6h5.3a1.4 1.4 0 0 0 0-2.8h-3"/><path d="M15 15.4l4.3-1.8a1.6 1.6 0 0 1 1.4 2.8L15.4 20H9L6.2 18.6H2.5"/>'),
+  home: ic('<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/><path d="M16.5 7V4.5h2V9"/>', '#5ec8ff'),
+  cases: ic('<path d="M4 10V8.5A3.5 3.5 0 0 1 7.5 5h9A3.5 3.5 0 0 1 20 8.5V10"/><rect x="4" y="10" width="16" height="9.5" rx="2"/><path d="M7.5 10v9.5M16.5 10v9.5"/><path d="M10.5 10v3.5h3V10"/>', '#ffb347'),
+  help: ic('<g transform="translate(7 1.5) scale(.42)"><path stroke-width="4.8" d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></g><path d="M2.5 14.5h4l3.2 1.6h5.3a1.4 1.4 0 0 0 0-2.8h-3"/><path d="M15 15.4l4.3-1.8a1.6 1.6 0 0 1 1.4 2.8L15.4 20H9L6.2 18.6H2.5"/>', '#ff6b8b'),
+  shuffle: ic('<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/>'),
+  bolt: ic('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+  inv: ic('<path d="M5 3c8.5 0 14 5.5 13.5 13-2.2-3.2-5.8-5-9-5.2C9.6 7.5 8 5.3 5 3z"/><circle cx="17.5" cy="18.5" r="3"/>', '#69e08f'),
+  sound: ic('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', '#ffd23f'),
+  mute: ic('<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 9l5 6M21 9l-5 6"/>', '#8fa6c7'),
+  up: ic('<path stroke-width="3" d="M5 12l7-6 7 6"/><path stroke-width="3" d="M5 19l7-6 7 6"/>'),
   menu: ic('<path d="M4 7h16M4 12h16M4 17h16"/>')
 };
 // innerHTML тут безопасен: в него попадают только значки и подписи из кода
 const tab = (id, icon, label) => { $(id).innerHTML = icon + "<span>" + label + "</span>"; };
 function placeDrop() {
-  const on = ["home", "cases", "upg", "help"].map($).find(b => b.className === "on"), drop = $("drop");
+  const on = ["home", "cases", "upg", "inv", "help"].map($).find(b => b.className === "on"), drop = $("drop");
   if (!on || !on.offsetWidth) return;
   drop.style.opacity = 1; drop.style.left = on.offsetLeft + "px"; drop.style.width = on.offsetWidth + "px";
 }
@@ -166,8 +192,9 @@ function draw() {
   tab("home", ICONS.home, t("Главная", "Home"));
   tab("cases", ICONS.cases, t("Кейсы", "Cases"));
   tab("upg", CHEV.replace('width="15" height="15"', 'width="21" height="21"'), t("Апгрейдер", "Upgrader"));
+  tab("inv", ICONS.inv, t("Инвентарь", "Inventory"));
   tab("help", ICONS.help, t("Поддержать автора", "Support"));
-  for (const [id, f] of [["home", home], ["cases", cases], ["upg", upgrader], ["help", support]]) $(id).className = stack[0].f === f ? "on" : "";
+  for (const [id, f] of [["home", home], ["cases", cases], ["upg", upgrader], ["inv", inventoryPage], ["help", support]]) $(id).className = stack[0].f === f ? "on" : "";
   if (stack.length > 1) el("button", "← " + t("Назад", "Back"), out, "wide", () => { stack.pop(); draw(); });
   s.f();
   q.hidden = !searchUsed;
@@ -234,7 +261,7 @@ function home() {
   }));
   el("h3", "🔥 " + (data.real ? t("Часто покупают", "Best sellers") : t("Популярные", "Popular")));
   cards(data.top.map(split));
-  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v10");
+  el("small", t("Обновлено ", "Updated ") + new Date(data.updated).toLocaleString(lang()) + " · v12");
 }
 function open_(key, name, link) {
   let url = (link || URLS[key]).replace("{name}", encodeURIComponent(name));
@@ -334,11 +361,54 @@ function support() {
 }
 // ===== Игра: виртуальные деньги, кейсы, апгрейдер =====
 const CHEV = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M4 10l8-6 8 6"/><path d="M4 16l8-6 8 6" opacity=".75"/><path d="M4 22l8-6 8 6" opacity=".5"/></svg>';
-// название, цена, значок, метка
-const CASES = [["Новичок","Rookie",50,"🎒",""],["Снежок","Snowball",100,"⛄","hit"],["Старт","Start",150,"📦",""],["Ледник","Glacier",250,"🧊",""],["Метель","Blizzard",400,"🌨️",""],
-  ["Классика","Classic",600,"🎁","hit"],["Северный","Northern",900,"🧭",""],["Полярный","Polar",1300,"🐧",""],["Ёлка","Fir",1800,"🎄","new"],["Элита","Elite",2500,"💼","hit"],
-  ["Север","North",3500,"❄️",""],["Аврора","Aurora",5000,"🌌","new"],["Хрусталь","Crystal",7500,"🔮",""],["Легенда","Legend",10000,"💎","hit"],["Вулкан","Volcano",15000,"🌋",""],
-  ["Золото","Gold",22000,"🏆",""],["Комета","Comet",35000,"☄️","new"],["Миф","Myth",50000,"👑",""],["Император","Emperor",100000,"🦅",""],["Абсолют","Absolute",250000,"🌟","new"]];
+// название, англ. название, цена, метка, оттенок, рисунок на ящике
+const CASES = [["Иней","Frost",50,"",200,0],["Рассвет","Dawn",100,"",28,1],["Лагуна","Lagoon",150,"",175,2],["Золотая жила","Gold Vein",250,"",45,3],
+  ["Неон","Neon",400,"hit",285,4],["Вулкан","Volcano",600,"",8,5],["Джунгли","Jungle",900,"",125,6],["Корсары","Corsairs",1300,"",335,7],
+  ["Океан","Ocean",1800,"new",215,8],["Караван","Caravan",2500,"hit",36,9],["Аврора","Aurora",3500,"",262,10],["Страж","Guardian",5000,"new",355,11],
+  ["Грибной лес","Mushroom Forest",7500,"",168,12],["Легенда","Legend",10000,"hit",50,13],["Тёмный замок","Dark Castle",15000,"",300,14],["Космос","Cosmos",22000,"",232,15],
+  ["Всевидящий","All-Seeing",35000,"new",190,16],["Миф","Myth",50000,"",18,17],["Бесконечность","Infinity",100000,"",48,18],["Абсолют","Absolute",250000,"new",325,19]];
+const EMBLEMS = ['<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+  '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  '<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/>',
+  '<path d="M6 4h12l3 5-9 11L3 9zM3 9h18M9 4l-1 5 4 11M15 4l1 5-4 11"/>',
+  '<path d="M13 3 5 13.5h6L10 21l8-11h-6z"/>',
+  '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .2 1.5 1 2 1.8 2C10 8 10.5 5 12 3z"/>',
+  '<path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8"/>',
+  '<path d="M5 5l14 14M19 5 5 19M3 7l4-4M17 3l4 4"/>',
+  '<circle cx="12" cy="6" r="2.5"/><path d="M12 8.5V21M5 13H3a9 9 0 0 0 18 0h-2M8 11h8"/>',
+  '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  '<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/>',
+  '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  '<path d="M4 12a8 7 0 0 1 16 0zM9 12v6a3 3 0 0 0 6 0v-6"/>',
+  '<path d="M4 18 3 8l5 4 4-6 4 6 5-4-1 10z"/>',
+  '<path d="M5 20V9l3 2V6l4 3 4-3v5l3-2v11zM10 20v-5h4v5"/>',
+  '<path d="M12 3c4 2 6 6 5 11l-2 2H9l-2-2c-1-5 1-9 5-11zM9 16l-2 4 4-1M15 16l2 4-4-1"/>',
+  '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="2.6"/>',
+  '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  '<path d="M7 8a4 4 0 1 0 0 8c4 0 6-8 10-8a4 4 0 1 1 0 8c-4 0-6-8-10-8z"/>',
+  '<path d="M12 3l8 9-8 9-8-9zM12 8l3.5 4-3.5 4-3.5-4z"/>'];
+function crate(i) {  // объёмный ящик: видны верх и две стороны, свет слева сверху
+  const hue = CASES[i][4], hsl = (s, l) => `hsl(${hue} ${s}% ${l}%)`;
+  const L = (u, y) => [24 + 36 * u, 32 + 18 * u + y], R = (v, y) => [60 + 36 * v, 50 - 18 * v + y], T = u => [60 + 36 * u, 14 + 18 * u];
+  const pts = a => a.map(p => p.map(n => +n.toFixed(1)).join(",")).join(" ");
+  const strap = (u0, u1) => `<polygon points="${pts([L(u0, 0), L(u1, 0), L(u1, 36), L(u0, 36)])}" fill="#0b1424" opacity=".5"/><polygon points="${pts([L(u0, 0), L(u1, 0), T(u1), T(u0)])}" fill="#0b1424" opacity=".35"/>`;
+  const strapR = (v0, v1) => `<polygon points="${pts([R(v0, 0), R(v1, 0), R(v1, 36), R(v0, 36)])}" fill="#0b1424" opacity=".55"/>`;
+  return `<svg viewBox="0 0 120 100"><defs><radialGradient id="cr${i}"><stop offset="0" stop-color="${hsl(80, 60)}" stop-opacity=".55"/><stop offset="1" stop-color="${hsl(80, 60)}" stop-opacity="0"/></radialGradient>
+<linearGradient id="cl${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hsl(62, 52)}"/><stop offset="1" stop-color="${hsl(60, 34)}"/></linearGradient>
+<linearGradient id="cs${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hsl(64, 32)}"/><stop offset="1" stop-color="${hsl(64, 18)}"/></linearGradient>
+<linearGradient id="ct${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${hsl(75, 76)}"/><stop offset="1" stop-color="${hsl(70, 60)}"/></linearGradient></defs>
+<circle cx="60" cy="52" r="50" fill="url(#cr${i})"/><ellipse cx="64" cy="90" rx="44" ry="8" fill="#0009"/>
+<polygon points="${pts([L(0, 0), L(1, 0), L(1, 36), L(0, 36)])}" fill="url(#cl${i})"/>
+<polygon points="${pts([R(0, 0), R(1, 0), R(1, 36), R(0, 36)])}" fill="url(#cs${i})"/>
+<polygon points="${pts([T(0), [96, 32], [60, 50], [24, 32]])}" fill="url(#ct${i})"/>
+<polygon points="${pts([L(0, 0), L(1, 0), L(1, 12), L(0, 12)])}" fill="#fff" opacity=".13"/><polygon points="${pts([R(0, 0), R(1, 0), R(1, 12), R(0, 12)])}" fill="#fff" opacity=".07"/>
+${strap(.12, .26)}${strap(.74, .88)}${strapR(.12, .26)}${strapR(.74, .88)}
+<path d="M${L(0, 12)}L${L(1, 12)}L${R(1, 12)}" fill="none" stroke="#0b1424" stroke-opacity=".45" stroke-width="1"/>
+<polygon points="${pts([L(.22, 8), L(.78, 8), L(.78, 30), L(.22, 30)])}" fill="#0b1424" opacity=".55"/>
+<g transform="matrix(.75 .375 0 .75 33 45.5)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${EMBLEMS[CASES[i][5]]}</g>
+<polygon points="${pts([R(.42, 6), R(.58, 6), R(.58, 20), R(.42, 20)])}" fill="#f4c542" stroke="#7a5a00" stroke-width=".7"/>
+<path d="M24 32L60 14 96 32M60 50V86M24 32V68" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/></svg>`;
+}
 const TIERS = [[.58, .1, .5, 5], [.27, .5, 1.2, 4], [.11, 1.2, 3, 3], [.037, 3, 8, 2], [.003, 8, 25, 1]];  // шанс, цена приза от и до (в ценах кейса), сколько предметов
 const WEAR_SHORT = {"Factory New": "FN", "Minimal Wear": "MW", "Field-Tested": "FT", "Well-Worn": "WW", "Battle-Scarred": "BS"};
 const UP_BUTTONS = [["x2", 50], ["x5", 20], ["x10", 10], ["30%", 30], ["50%", 50], ["75%", 75]];
@@ -375,16 +445,44 @@ function caseDrops(ci) {  // постоянный список призов ке
   });
   return list;
 }
-const balance = () => state.vmoney + Math.floor((Date.now() - state.vlast) / 60000) * 150;
-function change(amount) {  // зачислить накопленное и изменить баланс
-  const m = Math.floor((Date.now() - state.vlast) / 60000);
-  state.vmoney += m * 150 + amount; state.vlast += m * 60000; save();
-}
+const balance = () => state.vmoney;
+const owed = () => Date.now() - state.vlast >= 60000 ? 150 : 0;  // за минуту положено 150, больше не копится
+function claim() { if (owed()) { state.vmoney += 150; state.vlast = Date.now(); save(); } }
+function change(amount) { state.vmoney += amount; save(); }
 function wallet() {
-  const box = el("div", "", out, "wallet");
-  const show = () => { box.textContent = `💰 ${fmt(balance())} · ${t("+150 каждую минуту", "+150 every minute")}`; };
+  const box = el("div", "", out, "wallet"), side = el("div", "", box), text = el("div", "", side), note = el("small", "", side);
+  const btn = el("button", "", box, "claim", () => { claim(); show(); });
+  const show = () => {
+    text.textContent = `💰 ${fmt(balance())}`;
+    const p = owed(); btn.hidden = !p; btn.textContent = t("Забрать ", "Claim ") + fmt(p);
+    note.textContent = p ? "" : t("Следующие +150 через ", "Next +150 in ") + Math.ceil((60000 - (Date.now() - state.vlast)) / 1000) + t(" с", " s");
+  };
   show();
   const id = setInterval(() => box.isConnected ? show() : clearInterval(id), 1000);
+}
+const dur = () => state.fast ? 900 : 4000;
+function fastBtn(parent, cls = "") {
+  const b = el("button", "", parent, "fast " + cls + (state.fast ? " on" : ""), () => { state.fast = !state.fast; save(); draw(); });
+  b.innerHTML = ICONS.bolt;
+}
+function soundBtn(parent, cls = "") {
+  const on = state.sound !== false;
+  const b = el("button", "", parent, "fast " + cls, () => { state.sound = !on; save(); draw(); });
+  b.innerHTML = on ? ICONS.sound : ICONS.mute;
+}
+let audio;
+function sfx(kind) {  // короткие звуки без файлов
+  if (state.sound === false) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = {win: [660, 880, 1100], lose: [300, 200], open: [520, 700], tick: [900]}[kind], now = audio.currentTime;
+    notes.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(.08, now + i * .12); g.gain.exponentialRampToValueAtTime(.0001, now + i * .12 + .2);
+      o.connect(g); g.connect(audio.destination); o.start(now + i * .12); o.stop(now + i * .12 + .22);
+    });
+  } catch (e) {}
 }
 function itemCard(parent, item, pct, click, cls = "") {
   const [g, wear] = split(item.name), [weapon, ...rest] = title(g).split(" | ");
@@ -416,50 +514,65 @@ function cases() {
   wallet(); buildPool();
   el("h3", t("Кейсы", "Cases"));
   const grid = el("div", "", out, "grid");
-  CASES.forEach(([ru, en, cost, icon, badge], i) => {
+  CASES.forEach(([ru, en, cost, badge, hue], i) => {
     const b = el("button", "", grid, "case", () => go(() => openCase(i)));
-    b.style.background = `linear-gradient(160deg,hsl(${195 + i * 7} 55% 30%),hsl(${215 + i * 7} 60% 14%))`;
+    b.style.background = `linear-gradient(160deg,hsl(${hue} 45% 28%),hsl(${hue} 50% 11%))`;
     if (badge) el("span", badge === "hit" ? t("🔥 ХИТ", "🔥 HOT") : t("НОВЫЙ", "NEW"), b, "badge " + badge);
-    el("div", icon, b, "big"); el("span", t(ru, en), b, "chip"); el("span", fmt(cost), b, "chip gold");
+    el("div", "", b, "crateimg").innerHTML = crate(i);
+    el("span", t(ru, en), b, "chip"); el("span", fmt(cost), b, "chip gold");
   });
-  inventory();
+}
+function inventoryPage() {
+  const total = state.inv.reduce((s, x) => s + x[1], 0);
+  el("h3", `${t("Инвентарь", "Inventory")} ${state.inv.length}/${MAX_INV}`);
+  if (!state.inv.length) return void el("small", t("Ваш инвентарь пуст", "Your inventory is empty"));
+  el("button", t("Продать всё за ", "Sell all for ") + fmt(total), out, "wide buy", () => { state.inv = []; change(total); draw(); });
+  const grid = el("div", "", out, "grid");
+  state.inv.forEach(([name, p], i) => el("button", t("Продать", "Sell"), itemCard(grid, {name, p, g: split(name)[0]}, null), "sell", () => { state.inv.splice(i, 1); change(p); draw(); }));
 }
 function openCase(ci) {
-  const [ru, en, cost, icon] = CASES[ci];
+  const [ru, en, cost] = CASES[ci];
   wallet(); buildPool();
-  const list = caseDrops(ci), total = list.reduce((s, x) => s + x.chance, 0);
-  el("h3", `${icon} ${t(ru, en)}`);
-  const stage = el("div", "", out);
-  const btn = el("button", t("Открыть за ", "Open for ") + fmt(cost), out, "wide buy", () => {
-    if (balance() < cost) return void (btn.textContent = t("Не хватает денег", "Not enough money"));
-    if (state.inv.length >= MAX_INV) return void (btn.textContent = t("Инвентарь полон: продайте предметы", "Inventory full: sell items"));
+  const list = caseDrops(ci), total = list.reduce((s, x) => s + x.chance, 0), QTY = [1, 2, 3, 5, 10];
+  let qty = 1;
+  el("div", "", out, "crateimg hero-crate").innerHTML = crate(ci);
+  el("h3", t(ru, en), out, "center");
+  const stage = el("div", "", out), qrow = el("div", "", out, "tabs"), act = el("div", "", out, "row2");
+  const label = () => t("Открыть ", "Open ") + (qty > 1 ? "×" + qty + " " : "") + t("за ", "for ") + fmt(cost * qty);
+  const qb = QTY.map(n => el("button", "×" + n, qrow, n === qty ? "on" : "", () => { qty = n; qb.forEach((b, j) => { b.className = QTY[j] === n ? "on" : ""; }); btn.textContent = label(); }));
+  fastBtn(act); soundBtn(act);
+  const btn = el("button", label(), act, "buy", () => {
+    if (state.vmoney < cost * qty) return void (btn.textContent = t("Не хватает денег", "Not enough money"));
+    if (state.inv.length + qty > MAX_INV) return void (btn.textContent = t("Мало места в инвентаре", "Not enough inventory space"));
     if (!list.length) return;
-    btn.disabled = true; change(-cost);
-    let r = Math.random() * total;
-    const win = (list.find(x => (r -= x.chance) < 0) || list[list.length - 1]).item;
-    state.inv.push([win.name, win.p]); const slot = state.inv.length - 1; save();
+    btn.disabled = true; change(-cost * qty);
+    const wins = Array.from({length: qty}, () => { let r = Math.random() * total; return (list.find(x => (r -= x.chance) < 0) || list[list.length - 1]).item; });
+    const start = state.inv.length, worth = wins.reduce((s, w) => s + w.p, 0);
+    wins.forEach(w => state.inv.push([w.name, w.p])); save();
     const finish = () => {
-      stage.textContent = ""; prize(stage, win);
-      el("button", t("Продать за ", "Sell for ") + fmt(win.p), stage, "wide", () => {
-        const i = state.inv[slot] && state.inv[slot][0] === win.name ? slot : state.inv.map(x => x[0]).lastIndexOf(win.name);
-        if (i >= 0) { state.inv.splice(i, 1); change(win.p); }
+      stage.textContent = ""; sfx("open");
+      if (qty === 1) prize(stage, wins[0]);
+      else { const g = el("div", "", stage, "grid"); wins.forEach(w => itemCard(g, w, null)); }
+      el("button", t("Продать ", "Sell ") + (qty > 1 ? t("все ", "all ") : "") + t("за ", "for ") + fmt(worth), stage, "wide", () => {
+        if (state.inv[start] && state.inv[start][0] === wins[0].name) { state.inv.splice(start, qty); change(worth); }
         draw();
       });
-      btn.disabled = false; btn.textContent = t("Открыть ещё", "Open again");
+      btn.disabled = false; btn.textContent = label();
     };
     if (!state.anim) return finish();
-    stage.textContent = "";
-    const view = el("div", "", stage, "view"), strip = el("div", "", view, "strip");
+    stage.textContent = ""; sfx("tick");
+    if (qty > 1) { el("div", t("Открываем…", "Opening…"), stage, "center"); return void setTimeout(finish, dur() * .6 + 300); }
+    const win = wins[0], view = el("div", "", stage, "view"), strip = el("div", "", view, "strip");
     el("div", "", view, "mark");
     for (let i = 0; i < 40; i++) {
       const item = i === 33 ? win : list[Math.floor(Math.random() * list.length)].item, card = el("div", "", strip);
       picture(info(item.g).i, card); el("span", fmt(item.p), card);
     }
     setTimeout(() => {
-      strip.style.transition = "transform 4s cubic-bezier(.1,.7,.1,1)";
+      strip.style.transition = `transform ${dur()}ms cubic-bezier(.1,.7,.1,1)`;
       strip.style.transform = `translateX(${-(33 * 96 + 48 - (view.clientWidth || 320) / 2 + rnd(-30, 30))}px)`;
     }, 60);
-    setTimeout(finish, 4300);
+    setTimeout(finish, dur() + 300);
   });
   el("h3", t("Предметы в кейсе", "Items in case"));
   const grid = el("div", "", out, "grid");
@@ -476,25 +589,46 @@ function candidates(mine, w) {
   const step = Math.max(1, Math.floor(list.length / 12));
   return list.filter((x, i) => i % step === 0).slice(0, 12);
 }
+const GAUGE = 2 * Math.PI * 80;
+const chanceWord = c => c <= 0 ? t("выберите предметы", "choose items") : c < 10 ? t("очень маленький шанс", "very low chance") : c < 30 ? t("маленький шанс", "low chance") : c < 65 ? t("средний шанс", "medium chance") : c < 85 ? t("большой шанс", "high chance") : t("очень большой шанс", "very high chance");
+const sumSel = () => up.sel.reduce((s, i) => s + (state.inv[i] ? state.inv[i][1] : 0), 0);
+function autoTarget() {  // сразу подставляем случайную цель для выбранного шанса, её можно поменять из списка
+  up.pct = up.pct || 50;
+  const list = candidates(sumSel(), []);
+  up.target = list.length ? list[Math.floor(Math.random() * list.length)] : null;
+}
+function gauge(parent, chance) {
+  const L = chance / 100 * GAUGE;
+  const ticks = Array.from({length: 36}, (_, i) => `<line x1="100" y1="3" x2="100" y2="8" transform="rotate(${i * 10} 100 100)" stroke="#2f4b73" stroke-width="2"/>`).join("");
+  const box = el("div", "", parent, "gauge");
+  box.innerHTML = `<svg viewBox="0 0 200 200"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff5a2a"/></linearGradient></defs>${ticks}
+<circle cx="100" cy="100" r="80" fill="#0d1d38" stroke="#1d3556" stroke-width="16"/>
+<circle cx="100" cy="100" r="80" fill="none" stroke="url(#ga)" stroke-width="16" stroke-dasharray="${L} ${GAUGE - L}" transform="rotate(${90 - chance * 1.8} 100 100)"/>
+<g id="needle" style="transform-origin:100px 100px"><path d="M100 150l6 11h-3.7v29h-4.6v-29h-3.7z" fill="#ffd23f" stroke="#7a5a00" stroke-width="1"/></g>
+<text x="100" y="98" text-anchor="middle" fill="#9be52b" font-size="26" font-weight="800">${chance.toFixed(2)}%</text>
+<text x="100" y="116" text-anchor="middle" fill="#9fb8d8" font-size="10">${chanceWord(chance)}</text></svg>`;
+  return box;
+}
 function upgrader() {
   wallet(); buildPool();
   el("h3", "", out).innerHTML = CHEV + " " + t("Апгрейдер", "Upgrader");
   up.sel = up.sel.filter(i => i < state.inv.length);
-  const mine = up.sel.reduce((s, i) => s + state.inv[i][1], 0), w = words();
+  const mine = sumSel(), w = [];
   if (up.target && up.target.p <= mine) up.target = null;
   const chance = up.target && mine ? Math.min(95, mine / up.target.p * 100) : 0;
-  const arena = el("div", "", out, "arena"), left = el("div", "", arena, "slot"), ring = el("div", "", arena, "ring"), right = el("div", "", arena, "slot");
+  const wrap = el("div", "", out, "gwrap");
+  gauge(wrap, chance);
+  fastBtn(wrap, "abs-l"); soundBtn(wrap, "abs-r");
+  const slots = el("div", "", out, "slots"), left = el("div", "", slots, "slot"), right = el("div", "", slots, "slot");
   if (!up.sel.length) el("span", t("Выберите до 6 предметов", "Choose up to 6 items"), left);
   else { up.sel.slice(0, 3).forEach(i => picture(info(split(state.inv[i][0])[0]).i, left)); el("b", `${up.sel.length} ${t("шт", "pcs")} · ${fmt(mine)}`, left); }
   if (up.target) { picture(info(up.target.g).i, right); el("span", disp(up.target.name), right); el("b", fmt(up.target.p), right); }
   else el("span", t("Выберите предмет", "Choose an item"), right);
-  ring.style.background = `conic-gradient(#3ddc97 0 ${chance}%, #2a4668 ${chance}% 100%)`;
-  el("b", chance.toFixed(chance % 1 ? 1 : 0) + "%", ring);
-  const row = el("div", "", out, "tabs");
-  const list = candidates(mine, w);
-  for (const [label, p] of UP_BUTTONS) el("button", label, row, up.pct === p ? "on" : "", () => { if (mine) { up.pct = p; up.target = null; draw(); } });
-  el("button", "🎲", row, "", () => { if (list.length) { up.target = list[Math.floor(Math.random() * list.length)]; draw(); } });
-  const go_ = el("button", "", out, "wide buy", function () {
+  const list = candidates(mine, w), row = el("div", "", out, "tabs");
+  for (const [label, p] of UP_BUTTONS) el("button", label, row, up.pct === p ? "on" : "", () => { if (mine) { up.pct = p; autoTarget(); draw(); } });
+  const dice = el("button", "", row, "", () => { if (list.length) { up.target = list[Math.floor(Math.random() * list.length)]; draw(); } });
+  dice.innerHTML = ICONS.shuffle;
+  const go_ = el("button", "", out, "upbtn", function () {
     this.disabled = true;
     const target = up.target, won = Math.random() * 100 < chance;
     up.sel.slice().sort((a, b) => b - a).forEach(i => state.inv.splice(i, 1));
@@ -502,19 +636,21 @@ function upgrader() {
     save(); up = {sel: [], pct: 0, target: null};
     const result = el("div", "", out), finish = () => {
       result.textContent = "";
+      sfx(won ? "win" : "lose");
       el("h3", won ? t("✅ Успех!", "✅ Success!") : t("❌ Не повезло", "❌ Lost"), result, "center");
       if (won) prize(result, target);
       el("button", t("Ещё раз", "Again"), result, "wide", draw);
     };
     if (!state.anim) return finish();
-    const needle = el("div", "", ring, "needle");
-    const spot = won ? rnd(chance * .1, chance * .9) : rnd(chance + (100 - chance) * .1, chance + (100 - chance) * .9);
-    setTimeout(() => { needle.style.transition = "transform 4s cubic-bezier(.15,.7,.1,1)"; needle.style.transform = `rotate(${1440 + spot * 3.6}deg)`; }, 60);
-    setTimeout(finish, 4300);
+    sfx("tick");
+    const half = chance * 1.8, needle = $("needle");  // стрелка стоит внизу и смотрит вверх; выигрышная дуга вокруг неё
+    const angle = won ? rnd(-.9, .9) * half : rnd(half + 4, 356 - half);
+    setTimeout(() => { needle.style.transition = `transform ${dur()}ms cubic-bezier(.15,.7,.1,1)`; needle.style.transform = `rotate(${1440 + angle}deg)`; }, 60);
+    setTimeout(finish, dur() + 300);
   });
-  el("span", "⚡ " + t("ПРОКАЧАТЬ", "UPGRADE"), go_);
+  go_.innerHTML = ICONS.up + "<span>" + t("Улучшить", "Upgrade") + "</span>";
   go_.disabled = !(up.target && mine);
-  if (w.length || up.pct) {
+  if (mine) {
     el("h4", t("Выберите предмет", "Choose an item"));
     const grid = el("div", "", out, "grid");
     list.forEach(x => itemCard(grid, x, Math.min(95, mine / x.p * 100), () => { up.target = x; draw(); }, up.target && up.target.name === x.name ? "on" : ""));
@@ -526,7 +662,7 @@ function upgrader() {
   if (!state.inv.length) el("small", t("Ваш инвентарь пуст", "Your inventory is empty"), out);
   state.inv.forEach(([name, p], i) => itemCard(mineGrid, {name, p, g: split(name)[0]}, null, () => {
     up.sel = up.sel.includes(i) ? up.sel.filter(x => x !== i) : up.sel.length < 6 ? up.sel.concat(i) : up.sel;
-    up.target = null; draw();
+    autoTarget(); draw();
   }, up.sel.includes(i) ? "on" : ""));
 }
 function snow() {
@@ -591,6 +727,7 @@ async function load() {
 }
 $("home").onclick = () => root(home);
 $("help").onclick = () => root(support);
+$("inv").onclick = () => root(inventoryPage);
 $("cases").onclick = () => root(cases);
 $("upg").onclick = () => root(upgrader);
 $("burger").onclick = () => {
