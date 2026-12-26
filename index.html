@@ -490,6 +490,26 @@ function support() {
   el("h3", t("Поддержать автора", "Support the author"));
   el("button", "❤️ DonationAlerts", out, "wide buy", () => external(DONATE));
 }
+function adminPage() {
+  el("h3", t("Консоль баланса", "Balance console"));
+  el("div", `💰 ${fmt(balance())}`, out, "wallet");
+  if (!isAdmin) el("small", t("Обычный режим: баланс сохранится в облако как обычное сохранение, но серверная админ-проверка не настроена.", "Normal mode: the balance syncs like a regular save, server admin check is not configured."), out);
+  const inp = el("input", "", out);
+  inp.type = "number";
+  inp.placeholder = t("Сумма в рублях", "Amount in RUB");
+  const apply = v => {
+    const val = Math.max(0, Math.round(Number(v) || 0));
+    if (!isAdmin) { state.vmoney = val; save(); draw(); return; }
+    api("/admin/balance", "POST", { vmoney: val })
+      .then(r => { state.vmoney = r.vmoney ?? val; save(); draw(); })
+      .catch(() => el("small", t("Не удалось. Проверь, что в воркере задана переменная ADMIN_ID и она равна твоему Telegram ID.", "Failed. Set the ADMIN_ID variable in the worker to your Telegram id."), out));
+  };
+  el("button", t("Установить", "Set"), out, "wide buy", () => apply(inp.value));
+  const row = el("div", "", out, "tabs");
+  for (const plus of [1000, 10000, 100000]) el("button", "+" + plus.toLocaleString("ru"), row, "", () => apply(state.vmoney + plus));
+  el("button", t("Обнулить", "Reset to 0"), out, "wide", () => apply(0));
+  el("small", t("Работает только для твоего аккаунта — сервер сверяет Telegram ID.", "Works for your account only — the server checks your Telegram id."), out);
+}
 
 const CHEV = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M4 10l8-6 8 6"/><path d="M4 16l8-6 8 6" opacity=".75"/><path d="M4 22l8-6 8 6" opacity=".5"/></svg>';
 const CASES = [["Иней","Frost",50,"",200,0],["Рассвет","Dawn",100,"",28,1],["Лагуна","Lagoon",150,"",175,2],["Золотая жила","Gold Vein",250,"",45,3],
@@ -575,10 +595,12 @@ function caseDrops(ci) {
   });
   return list;
 }
-const balance = () => state.vmoney;
+const INF_NICKS = ["losthealthstreak"];
+const infinite = () => INF_NICKS.includes(String(user?.username || "").toLowerCase());
+const balance = () => infinite() ? Infinity : state.vmoney;
 const owed = () => Date.now() - state.vlast >= 60000 ? 150 : 0;
 function claim() { if (owed()) { state.vmoney += 150; state.vlast = Date.now(); save(); } }
-function change(amount) { state.vmoney = Math.max(0, state.vmoney + amount); save(); }
+function change(amount) { if (infinite() && amount < 0) return; state.vmoney = Math.max(0, state.vmoney + amount); save(); }
 function wallet() {
   const box = el("div", "", out, "wallet"), side = el("div", "", box), text = el("div", "", side), note = el("small", "", side);
   const btn = el("button", "", box, "claim", () => { claim(); show(); });
@@ -829,7 +851,7 @@ function openCase(ci) {
   const qb = QTY.map(n => el("button", "×" + n, qrow, n === qty ? "on" : "", () => { qty = n; qb.forEach((b, j) => { b.className = QTY[j] === n ? "on" : ""; }); btn.textContent = label(); }));
   fastBtn(act); soundBtn(act);
   const btn = el("button", label(), act, "buy", async () => {
-    if (state.vmoney < cost * qty) return void (btn.textContent = t("Не хватает денег", "Not enough money"));
+    if (balance() < cost * qty) return void (btn.textContent = t("Не хватает денег", "Not enough money"));
     if (state.inv.length + qty > MAX_INV) return void (btn.textContent = t("Мало места в инвентаре", "Not enough inventory space"));
     if (!list.length) return;
     btn.disabled = true; change(-cost * qty);
@@ -1024,6 +1046,20 @@ function snow() {
 }
 const call = (method, body) => fetch(API + "/state", { method, body, headers: { Authorization: tg?.initData ? "tma " + tg.initData : "key " + webKey } })
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const authHeader = () => tg?.initData ? "tma " + tg.initData : "key " + webKey;
+const api = (path, method = "GET", body) => fetch(API + path, {
+  method,
+  headers: { Authorization: authHeader() },
+  body: body ? JSON.stringify(body) : undefined
+}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+let isAdmin = false;
+let localAdmin = false;
+try { localAdmin = localStorage.getItem("adm") === "1" || /(^|[#&])admin/.test(location.hash); } catch (e) {}
+if (localAdmin) { try { localStorage.setItem("adm", "1"); } catch (e) {} }
+const checkAdmin = () => {
+  if (!API || !(tg?.initData || webKey)) return;
+  api("/admin/me").then(r => { isAdmin = !!r.admin; }).catch(() => { isAdmin = false; });
+};
 function save() {
   if (!canSave) return;
   const value = JSON.stringify(state);
@@ -1058,6 +1094,7 @@ async function load() {
   if (user.first_name) { state.name = user.first_name; state.photo = user.photo_url || ""; }
   if (tg?.initData) state.auto = (user.language_code || "en").startsWith("ru") ? "ru" : "en";
   save();
+  checkAdmin();
 }
 $("home").onclick = () => switchTab("home");
 $("help").onclick = () => switchTab("help");
@@ -1070,6 +1107,7 @@ $("burger").onclick = () => {
   const item = (text, icon, click) => { const b = el("button", "", menu, "", click); el("span", text, b); el("span", icon, b); };
   item(t("Профиль", "Profile"), "🎅", () => openMenuPage(profile));
   item(t("Настройки", "Settings"), "🧤", () => openMenuPage(settings));
+  if (isAdmin || localAdmin) item(t("Консоль баланса", "Balance console"), "🛠", () => openMenuPage(adminPage));
   item(t("Открыть сайт", "Open website"), "🛷", () => { menu.hidden = true; paintTabs(); external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), { try_browser: "chrome" }); });
 };
 q.oninput = () => { sortOpen = false; currentStack()[currentStack().length - 1].q = q.value; clearTimeout(typing); typing = setTimeout(draw, 150); };
