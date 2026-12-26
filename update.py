@@ -72,12 +72,33 @@ def base(name):
     return WEAR.sub("", name).replace("StatTrak™ ", "").replace("Souvenir ", "")
 
 API = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/"
+PAGES = "https://bymykel.github.io/CSGO-API/api/"
+NAMES = "https://raw.githubusercontent.com/skingrabbers/csgo-api/generated/names/"
+
 def catalog(lang, file):
-    path = f"catalog/{lang}/{file}.json"  # собранный в задаче catalog
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    return attempt(f"{lang}/{file}", lambda: get(f"{API}{lang}/{file}.json"), [])
+    for path in (f"catalog/{lang}/{file}.json", f"catalog/api/{lang}/{file}.json", f"catalog/public/api/{lang}/{file}.json"):
+        if os.path.exists(path):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    data = json.load(f)
+                if data:
+                    print(f"{lang}/{file}: из артефакта {path}")
+                    return data
+            except Exception as e:
+                print(f"{lang}/{file}: битый файл {path} ({e})")
+    for base in (API, PAGES):
+        data = attempt(f"{lang}/{file}", lambda: get(f"{base}{lang}/{file}.json"), [])
+        if data:
+            print(f"{lang}/{file}: из сети {base}")
+            return data
+    return []
+
+NAME_MAPS = {}
+def name_map(lang):
+    if lang not in NAME_MAPS:
+        data = attempt(f"names/{lang}", lambda: get(f"{NAMES}{lang}.json"), {})
+        NAME_MAPS[lang] = data if isinstance(data, dict) else {}
+    return NAME_MAPS[lang]
 
 # файл каталога -> раздел (по-русски, по-английски)
 SECTIONS = {"skins": None, "crates": ("Контейнеры", "Containers"), "agents": ("Агенты", "Agents"),
@@ -95,6 +116,11 @@ def crate_section(name):
 meta, ru_count = {}, 0
 for file, section in SECTIONS.items():
     ru = {s["id"]: s for s in catalog("ru", file)}
+    if not ru:  # русского каталога нет — берём готовую карту имён
+        nm = name_map("ru")
+        if nm:
+            ru = {k: {"id": k, "name": v} for k, v in nm.items()}
+            print(f"ru/{file}: каталог пуст, подставил карту имён ({len(nm)})")
     ru_count += len(ru)
     for s in catalog("en", file):
         r = ru.get(s["id"], s)
@@ -110,6 +136,12 @@ for file, section in SECTIONS.items():
             entry["c"] = list((file == "crates" and crate_section(key)) or section)
         meta[key] = entry
 print("Позиций в каталоге:", len(meta), "русских:", ru_count)
+cyr = re.compile("[А-Яа-яЁё]")
+ru_named = sum(1 for v in meta.values() if cyr.search(v.get("n") or ""))
+print(f"Названий с кириллицей: {ru_named} из {len(meta)}")
+if meta and ru_named < len(meta) * 0.3:
+    print("ВНИМАНИЕ: русские названия почти не загрузились — на сайте будет английский. "
+          "Проверь задачу catalog и доступность API.")
 
 def base(name):
     name = WEAR.sub("", name)

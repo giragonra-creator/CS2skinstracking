@@ -164,7 +164,23 @@ const groups = new Map(), bases = new Map();
 
 const lang = () => state.lang || ((user.language_code || navigator.language || "en").startsWith("ru") ? "ru" : "en");
 const t = (ru, en) => lang() === "ru" ? ru : en;
-const tr = pair => pair ? pair[lang() === "ru" ? 0 : 1] : "";
+const hasCyr = s => /[А-Яа-яЁё]/.test(String(s || ""));
+const RU_FIX = {
+  "pistols": "Пистолеты", "rifles": "Винтовки", "smgs": "Пистолеты-пулемёты", "heavy": "Тяжёлое оружие",
+  "knives": "Ножи", "gloves": "Перчатки", "equipment": "Снаряжение", "agents": "Агенты",
+  "containers": "Контейнеры", "keys": "Ключи", "music kits": "Наборы музыки", "patches": "Нашивки",
+  "stickers": "Наклейки", "graffiti": "Граффити", "collectibles": "Значки", "tools": "Инструменты",
+  "consumer grade": "Ширпотреб", "industrial grade": "Промышленное качество", "mil-spec grade": "Армейское качество",
+  "restricted": "Запрещённое", "classified": "Засекреченное", "covert": "Скрытое", "contraband": "Контрабанда",
+  "extraordinary": "Исключительный", "exceedingly rare": "Чрезвычайно редкий", "base grade": "Базовый",
+  "high grade": "Высшая категория", "remarkable": "Примечательный", "exotic": "Экзотический"
+};
+const tr = pair => {
+  if (!pair) return "";
+  const ru = lang() === "ru", v = pair[ru ? 0 : 1] || pair[ru ? 1 : 0] || "";
+  if (ru && !hasCyr(v)) return RU_FIX[String(v).toLowerCase().trim()] || v;
+  return v;
+};
 const norm = s => s.toLowerCase().replaceAll("ё","е");
 const split = n => { const m = n.match(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/); return m ? [n.slice(0, m.index), m[1]] : [n, ""]; };
 const baseOf = g => g.replace(/^(★ )?(StatTrak™ |Souvenir )/, "$1");
@@ -276,7 +292,11 @@ function words() {
   q.placeholder = t("Напишите название скина", "Type a skin name");
   return norm(q.value).split(/\s+/).filter(Boolean).map(w => ALIASES[w] || w);
 }
-const match = (g, w) => w.every(x => norm(g + " " + (info(g).n || "")).includes(x));
+const match = (g, w) => {
+  const m = info(g), both = a => Array.isArray(a) ? a.filter(Boolean).join(" ") : (a || "");
+  const hay = norm([g, m.n || "", both(m.w), both(m.c)].join(" "));
+  return w.every(x => hay.includes(x));
+};
 
 let sortMode = "default";
 function bestOffer(group) {
