@@ -121,6 +121,8 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 @keyframes winPop{0%{transform:scale(.45);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes slotPop{0%{transform:scale(.97)}55%{transform:scale(1.02)}100%{transform:scale(1)}}
 .scard{position:relative}
+.herobox{position:relative}
+.herobox .deal{top:10px;right:10px;font-size:12px;padding:3px 9px}
 .deal{position:absolute;top:6px;right:6px;margin:0;padding:2px 7px;border-radius:9px;font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap;opacity:1;background:#e23b3b;color:#fff;box-shadow:0 2px 8px #0007;z-index:2}
 .deal.up{background:#3b5570;color:#cfe0f5}
 .sortwrap{position:relative;margin:10px 0 12px}
@@ -393,7 +395,10 @@ function skin(group, wear) {
   if (!wears[wear]) wear = WEARS.map(w => w[0]).find(w => wears[w]) ?? Object.keys(wears)[0];
   const [offers, links, name] = wears[wear], w = WEARS.find(x => x[0] === wear);
   const swap = (g, x) => { const st = currentStack(); st[st.length - 1].f = () => skin(g, x); draw(); };
-  picture(m.i, out, "hero");
+  const heroBox = el("div", "", out, "herobox");
+  picture(m.i, heroBox, "hero");
+  const hd = maxDisc(group);
+  if (hd != null && hd !== 0) el("small", (hd > 0 ? "−" : "+") + Math.abs(hd) + "%", heroBox, hd > 0 ? "deal" : "deal up");
   el("h3", title(group));
   el("small", disp(name));
   const variants = bases.get(data.meta[group] ? group : baseOf(group)) || [];
