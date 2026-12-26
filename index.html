@@ -281,12 +281,12 @@ const match = (g, w) => w.every(x => norm(g + " " + (info(g).n || "")).includes(
 let sortMode = "default";
 function bestOffer(group) {
   const wears = groups.get(group) || {};
-  let p = Infinity, offers = null, key = null;
-  for (const v of Object.values(wears)) {
+  let p = Infinity, offers = null, key = null, wear = null;
+  for (const [wk, v] of Object.entries(wears)) {
     const o = v[0], c = cheapest(o);
-    if (c < p) { p = c; offers = o; key = Object.keys(o).find(k => k !== "steam" && NAMES[k] && o[k] === c) || null; }
+    if (c < p) { p = c; offers = o; wear = wk; key = Object.keys(o).find(k => k !== "steam" && NAMES[k] && o[k] === c) || null; }
   }
-  return { price: p, offers, key };
+  return { price: p, offers, key, wear };
 }
 const pctBelow = (price, steam) => steam > 0 && price > 0 ? Math.round((1 - price / steam) * 100) : null;
 const discB = b => b && b.offers ? pctBelow(b.price, b.offers.steam) : null;
@@ -337,10 +337,10 @@ function cards(list) {
   let shown = 0;
   const add = () => {
     for (const [group, wear] of list.slice(shown, shown += 40)) {
-      const card = el("button", "", grid, "scard", () => go(() => skin(group, wear)));
+      const best = bestOffer(group);
+      const card = el("button", "", grid, "scard", () => go(() => skin(group, best.wear || wear)));
       picture(info(group).i, card);
       el("span", title(group), card);
-      const best = bestOffer(group);
       dealBadge(card, discB(best), best.key);
       el("b", t("от ", "from ") + money(best.price), card);
     }
@@ -403,8 +403,7 @@ function skin(group, wear) {
   const swap = (g, x) => { const st = currentStack(); st[st.length - 1].f = () => skin(g, x); draw(); };
   const heroBox = el("div", "", out, "herobox");
   picture(m.i, heroBox, "hero");
-  const hb = bestOffer(group);
-  dealBadge(heroBox, discB(hb), hb.key);
+  dealBadge(heroBox, pctBelow(cheapest(offers), offers.steam), Object.keys(offers).filter(k => k !== "steam" && NAMES[k]).sort((a, b) => offers[a] - offers[b])[0]);
   el("h3", title(group));
   el("small", disp(name));
   const variants = bases.get(data.meta[group] ? group : baseOf(group)) || [];
