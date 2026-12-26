@@ -281,18 +281,24 @@ const match = (g, w) => w.every(x => norm(g + " " + (info(g).n || "")).includes(
 let sortMode = "default";
 function bestOffer(group) {
   const wears = groups.get(group) || {};
-  let p = Infinity, offers = null;
-  for (const v of Object.values(wears)) { const o = v[0], c = cheapest(o); if (c < p) { p = c; offers = o; } }
-  return { price: p, offers };
+  let p = Infinity, offers = null, key = null;
+  for (const v of Object.values(wears)) {
+    const o = v[0], c = cheapest(o);
+    if (c < p) { p = c; offers = o; key = Object.keys(o).find(k => k !== "steam" && NAMES[k] && o[k] === c) || null; }
+  }
+  return { price: p, offers, key };
 }
 const pctBelow = (price, steam) => steam > 0 && price > 0 ? Math.round((1 - price / steam) * 100) : null;
-function maxDisc(group) {
-  let best = null;
-  for (const v of Object.values(groups.get(group) || {})) {
-    const o = v[0], d = pctBelow(cheapest(o), o.steam);
-    if (d != null && (best == null || d > best)) best = d;
-  }
-  return best;
+const discB = b => b && b.offers ? pctBelow(b.price, b.offers.steam) : null;
+const discOf = group => discB(bestOffer(group));
+function dealBadge(parent, d, key) {
+  if (d == null || d === 0) return null;
+  const badge = el("small", (d > 0 ? "−" : "+") + Math.abs(d) + "%", parent, d > 0 ? "deal" : "deal up");
+  const where = key && NAMES[key] ? NAMES[key] : "";
+  badge.title = d > 0
+    ? t(`${where ? where + ": " : ""}на ${d}% меньше, чем в Steam`, `${where ? where + ": " : ""}${d}% below Steam`)
+    : t(`на ${Math.abs(d)}% больше, чем в Steam`, `${Math.abs(d)}% above Steam`);
+  return badge;
 }
 let topRank = null;
 const rankOf = g => (topRank || (topRank = new Map((data.top || []).map((n, i) => [split(n)[0], i])))).get(g) ?? 999;
@@ -320,7 +326,7 @@ function sortList(list) {
   const g = e => Array.isArray(e) ? e[0] : e, arr = list.slice();
   if (sortMode === "price-asc") arr.sort((a, b) => bestOffer(g(a)).price - bestOffer(g(b)).price);
   else if (sortMode === "price-desc") arr.sort((a, b) => bestOffer(g(b)).price - bestOffer(g(a)).price);
-  else if (sortMode === "deal") arr.sort((a, b) => (maxDisc(g(b)) ?? -999) - (maxDisc(g(a)) ?? -999));
+  else if (sortMode === "deal") arr.sort((a, b) => (discOf(g(b)) ?? -999) - (discOf(g(a)) ?? -999));
   else arr.sort((a, b) => rankOf(g(a)) - rankOf(g(b)) || Object.keys(groups.get(g(b)) || {}).length - Object.keys(groups.get(g(a)) || {}).length);
   return arr;
 }
@@ -334,8 +340,8 @@ function cards(list) {
       const card = el("button", "", grid, "scard", () => go(() => skin(group, wear)));
       picture(info(group).i, card);
       el("span", title(group), card);
-      const best = bestOffer(group), d = maxDisc(group);
-      if (d != null && d !== 0) el("small", (d > 0 ? "−" : "+") + Math.abs(d) + "%", card, d > 0 ? "deal" : "deal up");
+      const best = bestOffer(group);
+      dealBadge(card, discB(best), best.key);
       el("b", t("от ", "from ") + money(best.price), card);
     }
     more.hidden = shown >= list.length;
@@ -397,8 +403,8 @@ function skin(group, wear) {
   const swap = (g, x) => { const st = currentStack(); st[st.length - 1].f = () => skin(g, x); draw(); };
   const heroBox = el("div", "", out, "herobox");
   picture(m.i, heroBox, "hero");
-  const hd = maxDisc(group);
-  if (hd != null && hd !== 0) el("small", (hd > 0 ? "−" : "+") + Math.abs(hd) + "%", heroBox, hd > 0 ? "deal" : "deal up");
+  const hb = bestOffer(group);
+  dealBadge(heroBox, discB(hb), hb.key);
   el("h3", title(group));
   el("small", disp(name));
   const variants = bases.get(data.meta[group] ? group : baseOf(group)) || [];
