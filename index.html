@@ -120,8 +120,18 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 @keyframes slotFall{to{transform:translateY(180px) rotate(540deg);opacity:0}}
 @keyframes winPop{0%{transform:scale(.45);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes slotPop{0%{transform:scale(.97)}55%{transform:scale(1.02)}100%{transform:scale(1)}}
-.deal{display:block;margin-top:1px;font-size:11px;font-weight:700;color:#3ddc97;white-space:nowrap;opacity:1}
-.deal.up{color:#ff9a7a}
+.scard{position:relative}
+.deal{position:absolute;top:6px;right:6px;margin:0;padding:2px 7px;border-radius:9px;font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap;opacity:1;background:#e23b3b;color:#fff;box-shadow:0 2px 8px #0007;z-index:2}
+.deal.up{background:#3b5570;color:#cfe0f5}
+.sortwrap{position:relative;margin:10px 0 12px}
+.sortbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2f6bd6;background:#12294a;color:#fff;font-size:14px;text-align:left}
+.sortbtn svg{width:16px;height:16px;flex:0 0 auto;transition:transform .2s}
+.sortbtn.open svg{transform:rotate(180deg)}
+.sortlist{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:#12294a;border:1px solid #2f6bd6;border-radius:12px;padding:4px;box-shadow:0 18px 38px #000b;animation:sortIn .14s ease-out}
+.sortlist button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px;border:0;border-radius:9px;background:none;color:#dbe9ff;font-size:14px;text-align:left}
+.sortlist button.on{color:#fff;background:#1b3d6b}
+.sortlist svg{width:16px;height:16px;flex:0 0 auto}
+@keyframes sortIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body style="padding-bottom:110px">
@@ -284,8 +294,25 @@ function maxDisc(group) {
 }
 let topRank = null;
 const rankOf = g => (topRank || (topRank = new Map((data.top || []).map((n, i) => [split(n)[0], i])))).get(g) ?? 999;
-const SORTS = [["default", "По умолчанию", "Default"], ["price-asc", "Сначала дешёвые", "Cheapest"], ["price-desc", "Сначала дорогие", "Priciest"],
-  ["deal", "Ниже Steam", "Below Steam"], ["pop", "Популярные", "Popular"]];
+const SORTS = [["pop", "Популярные", "Popular"], ["deal", "Ниже Steam", "Below Steam"], ["price-asc", "Дешевле", "Cheapest"],
+  ["price-desc", "Дороже", "Priciest"], ["default", "По умолчанию", "Default"]];
+let sortOpen = false;
+const SORT_CHEV = ic('<path d="M6 9.5l6 6 6-6"/>', "#8fb4de");
+const SORT_CHECK = ic('<path d="M4 12.5l5 5.2L20 6.5"/>', "#4d97ff");
+function sortBar() {
+  const cur = SORTS.find(s => s[0] === sortMode) || SORTS[0];
+  const wrap = el("div", "", out, "sortwrap");
+  const btn = el("button", "", wrap, "sortbtn" + (sortOpen ? " open" : ""), () => { sortOpen = !sortOpen; draw(); });
+  el("span", t(cur[1], cur[2]), btn);
+  btn.insertAdjacentHTML("beforeend", SORT_CHEV);
+  if (!sortOpen) return;
+  const list = el("div", "", wrap, "sortlist");
+  for (const [id, ru, en] of SORTS) {
+    const item = el("button", "", list, id === sortMode ? "on" : "", () => { sortMode = id; sortOpen = false; draw(); });
+    el("span", t(ru, en), item);
+    if (id === sortMode) item.insertAdjacentHTML("beforeend", SORT_CHECK);
+  }
+}
 function sortList(list) {
   if (sortMode === "default") return list;
   const g = e => Array.isArray(e) ? e[0] : e, arr = list.slice();
@@ -296,20 +323,18 @@ function sortList(list) {
   return arr;
 }
 function cards(list) {
-  const row = el("div", "", out, "tabs");
-  for (const [id, ru, en] of SORTS) el("button", t(ru, en), row, sortMode === id ? "on" : "", () => { sortMode = id; draw(); });
+  sortBar();
   list = sortList(list);
   const grid = el("div", "", out, "grid");
   let shown = 0;
   const add = () => {
     for (const [group, wear] of list.slice(shown, shown += 40)) {
-      const card = el("button", "", grid, "", () => go(() => skin(group, wear)));
+      const card = el("button", "", grid, "scard", () => go(() => skin(group, wear)));
       picture(info(group).i, card);
       el("span", title(group), card);
       const best = bestOffer(group), d = maxDisc(group);
+      if (d != null && d !== 0) el("small", (d > 0 ? "−" : "+") + Math.abs(d) + "%", card, d > 0 ? "deal" : "deal up");
       el("b", t("от ", "from ") + money(best.price), card);
-      if (d != null && d > 0) el("small", "−" + d + "% " + t("к Steam", "vs Steam"), card, "deal");
-      else if (d != null && d < 0) el("small", "+" + Math.abs(d) + "% " + t("к Steam", "vs Steam"), card, "deal up");
     }
     more.hidden = shown >= list.length;
   };
@@ -1037,7 +1062,7 @@ $("burger").onclick = () => {
   item(t("Настройки", "Settings"), "🧤", () => openMenuPage(settings));
   item(t("Открыть сайт", "Open website"), "🛷", () => { menu.hidden = true; paintTabs(); external(location.origin + location.pathname + (online ? "#key=" + webKey : ""), { try_browser: "chrome" }); });
 };
-q.oninput = () => { currentStack()[currentStack().length - 1].q = q.value; clearTimeout(typing); typing = setTimeout(draw, 150); };
+q.oninput = () => { sortOpen = false; currentStack()[currentStack().length - 1].q = q.value; clearTimeout(typing); typing = setTimeout(draw, 150); };
 function merge(items) {
   for (const [name, offers, links] of items) {
     const [group, wear] = split(name);
