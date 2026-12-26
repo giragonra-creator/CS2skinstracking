@@ -120,6 +120,8 @@ button{transition:transform .12s,filter .12s}button:active{transform:scale(.93);
 @keyframes slotFall{to{transform:translateY(180px) rotate(540deg);opacity:0}}
 @keyframes winPop{0%{transform:scale(.45);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes slotPop{0%{transform:scale(.97)}55%{transform:scale(1.02)}100%{transform:scale(1)}}
+.deal{display:block;margin-top:1px;font-size:11px;font-weight:700;color:#3ddc97;white-space:nowrap;opacity:1}
+.deal.up{color:#ff9a7a}
 </style>
 </head>
 <body style="padding-bottom:110px">
@@ -264,7 +266,39 @@ function words() {
 }
 const match = (g, w) => w.every(x => norm(g + " " + (info(g).n || "")).includes(x));
 
+let sortMode = "default";
+function bestOffer(group) {
+  const wears = groups.get(group) || {};
+  let p = Infinity, offers = null;
+  for (const v of Object.values(wears)) { const o = v[0], c = cheapest(o); if (c < p) { p = c; offers = o; } }
+  return { price: p, offers };
+}
+const pctBelow = (price, steam) => steam > 0 && price > 0 ? Math.round((1 - price / steam) * 100) : null;
+function maxDisc(group) {
+  let best = null;
+  for (const v of Object.values(groups.get(group) || {})) {
+    const o = v[0], d = pctBelow(cheapest(o), o.steam);
+    if (d != null && (best == null || d > best)) best = d;
+  }
+  return best;
+}
+let topRank = null;
+const rankOf = g => (topRank || (topRank = new Map((data.top || []).map((n, i) => [split(n)[0], i])))).get(g) ?? 999;
+const SORTS = [["default", "По умолчанию", "Default"], ["price-asc", "Сначала дешёвые", "Cheapest"], ["price-desc", "Сначала дорогие", "Priciest"],
+  ["deal", "Ниже Steam", "Below Steam"], ["pop", "Популярные", "Popular"]];
+function sortList(list) {
+  if (sortMode === "default") return list;
+  const g = e => Array.isArray(e) ? e[0] : e, arr = list.slice();
+  if (sortMode === "price-asc") arr.sort((a, b) => bestOffer(g(a)).price - bestOffer(g(b)).price);
+  else if (sortMode === "price-desc") arr.sort((a, b) => bestOffer(g(b)).price - bestOffer(g(a)).price);
+  else if (sortMode === "deal") arr.sort((a, b) => (maxDisc(g(b)) ?? -999) - (maxDisc(g(a)) ?? -999));
+  else arr.sort((a, b) => rankOf(g(a)) - rankOf(g(b)) || Object.keys(groups.get(g(b)) || {}).length - Object.keys(groups.get(g(a)) || {}).length);
+  return arr;
+}
 function cards(list) {
+  const row = el("div", "", out, "tabs");
+  for (const [id, ru, en] of SORTS) el("button", t(ru, en), row, sortMode === id ? "on" : "", () => { sortMode = id; draw(); });
+  list = sortList(list);
   const grid = el("div", "", out, "grid");
   let shown = 0;
   const add = () => {
@@ -272,7 +306,10 @@ function cards(list) {
       const card = el("button", "", grid, "", () => go(() => skin(group, wear)));
       picture(info(group).i, card);
       el("span", title(group), card);
-      el("b", t("от ", "from ") + money(Math.min(...Object.values(groups.get(group)).map(w => cheapest(w[0])))), card);
+      const best = bestOffer(group), d = maxDisc(group);
+      el("b", t("от ", "from ") + money(best.price), card);
+      if (d != null && d > 0) el("small", "−" + d + "% " + t("к Steam", "vs Steam"), card, "deal");
+      else if (d != null && d < 0) el("small", "+" + Math.abs(d) + "% " + t("к Steam", "vs Steam"), card, "deal up");
     }
     more.hidden = shown >= list.length;
   };
@@ -348,13 +385,16 @@ function skin(group, wear) {
     for (const [key, ru] of WEARS) {
       const b = el("button", "", tabs, key === wear ? "on" : "", wears[key] ? () => swap(group, key) : null);
       el("div", t(ru, key), b);
-      el("small", wears[key] ? money(cheapest(wears[key][0])) : t("Нет в наличии", "Sold out"), b);
+      const wo = wears[key] ? wears[key][0] : null, wd = wo ? pctBelow(cheapest(wo), wo.steam) : null;
+      el("small", wo ? money(cheapest(wo)) + (wd > 0 ? ` · −${wd}%` : "") : t("Нет в наличии", "Sold out"), b);
     }
   }
   el("h4", t("Маркетплейсы", "Marketplaces"));
   const box = el("div", ""), buy = el("div", "");
   Object.entries(offers).filter(([k]) => NAMES[k]).sort((a, b) => (a[0] === "steam") - (b[0] === "steam") || a[1] - b[1]).forEach(([key, price], i) => {
-    el("button", `${i ? "" : "🔥 "}${NAMES[key]} — ${money(price)}`, box, "wide", () => {
+    const dd = key === "steam" ? null : pctBelow(price, offers.steam);
+    const tagTxt = dd != null && dd !== 0 ? ` · ${dd > 0 ? "−" : "+"}${Math.abs(dd)}%` : "";
+    el("button", `${i ? "" : "🔥 "}${NAMES[key]} — ${money(price)}${tagTxt}`, box, "wide", () => {
       buy.textContent = "";
       el("button", t("⚡ Купить на ", "⚡ Buy on ") + NAMES[key], buy, "wide buy", () => open_(key, name, links[key]));
       const mark = el("button", t("✅ Я купил этот скин", "✅ I bought this skin"), buy, "wide", () => {
